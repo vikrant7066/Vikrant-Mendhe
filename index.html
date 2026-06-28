@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Vikrant Mendhe — Linux & Network Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Fira+Code:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+:root{
+  --bg:#030810;--bg2:#060e1c;--bg3:#080f20;--card:#0b1525;--card2:#0e1a2e;
+  --g:#00ff66;--c:#00f0ff;--a:#ffb000;--r:#ff4060;--p:#b060ff;--w:#fff;
+  --dim:#5a8aaa;--text:#c8dff0;--border:#0f2040;
+  --font:'JetBrains Mono','Fira Code',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);overflow-x:hidden;line-height:1.6}
+/* SCANLINES */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.05) 3px,rgba(0,0,0,0.05) 4px);pointer-events:none;z-index:9999;mix-blend-mode:multiply}
+/* BG CANVAS always behind everything */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.55}
+
+/* ── SIDEBAR ── */
+#sidebar{position:fixed;left:0;top:0;bottom:0;width:240px;background:rgba(3,8,16,0.96);border-right:1px solid rgba(0,240,255,0.1);z-index:500;display:flex;flex-direction:column;backdrop-filter:blur(12px);transition:transform .3s}
+.sb-brand{padding:1.2rem;border-bottom:1px solid rgba(0,240,255,0.07)}
+.sb-logo{display:flex;align-items:center;gap:.7rem;margin-bottom:.8rem}
+.sb-icon{width:40px;height:40px;border:1px solid var(--c);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--c);font-size:1.1rem;flex-shrink:0;background:rgba(0,240,255,0.05);box-shadow:0 0 12px rgba(0,240,255,0.15)}
+.sb-n{color:var(--c);font-size:.84rem;font-weight:700;letter-spacing:.04em}
+.sb-r{color:#88acba;font-size:.6rem;letter-spacing:.05em;margin-top:.1rem}
+.sb-prompt{color:var(--g);font-size:.62rem;margin-bottom:.7rem}
+.sb-stats{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.6rem}
+.sb-st{background:rgba(0,240,255,0.04);border:1px solid rgba(0,240,255,0.08);padding:.35rem .5rem;text-align:center;border-radius:2px}
+.sb-st .n{color:var(--g);font-size:.9rem;font-weight:700;display:block}
+.sb-st .l{color:#88acc0;font-size:.52rem;text-transform:uppercase;letter-spacing:.08em}
+/* mini radar */
+.sb-radar{margin:.8rem 0 0;height:70px;border:1px solid rgba(0,240,255,0.08);border-radius:3px;overflow:hidden;position:relative}
+#mini-cv{width:100%;height:100%}
+.sb-nav{flex:1;padding:.6rem 0;overflow-y:auto}
+.sb-nav::-webkit-scrollbar{width:2px}.sb-nav::-webkit-scrollbar-thumb{background:var(--dim)}
+.nav-sec{color:var(--dim);font-size:.55rem;padding:.6rem 1.1rem .15rem;letter-spacing:.14em;text-transform:uppercase}
+.ni{display:flex;align-items:center;gap:.55rem;padding:.4rem 1.1rem;font-size:.72rem;color:#7aaabb;text-decoration:none;border-left:2px solid transparent;transition:all .18s;cursor:pointer;position:relative}
+.ni:hover,.ni.act{color:var(--c);background:rgba(0,240,255,0.05);border-left-color:var(--c)}
+.ni.act::after{content:'';position:absolute;right:0;top:20%;bottom:20%;width:2px;background:var(--c);box-shadow:0 0 6px var(--c);border-radius:2px}
+.ni .ic{width:13px;color:var(--a);font-size:.7rem;flex-shrink:0}
+.ni .br{color:rgba(90,138,170,.55);font-size:.62rem}
+.sb-foot{padding:.8rem 1.1rem;border-top:1px solid rgba(0,240,255,0.06);font-size:.58rem;color:#80a8ba;line-height:2}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--g);margin-right:4px;animation:blink 1.8s infinite}
+/* pkt ticker */
+.pkt-row{display:flex;justify-content:space-between;margin-top:.3rem;font-size:.55rem;color:rgba(0,240,255,.6)}
+.pkt-val{color:var(--g)}
+
+/* HAMBURGER */
+#hbg{display:none;position:fixed;top:.9rem;left:.9rem;z-index:600;background:var(--card);border:1px solid var(--border);color:var(--c);padding:.42rem .6rem;cursor:pointer;font-size:.88rem;border-radius:3px}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:499}
+#ov.on{display:block}
+
+/* MAIN */
+#main{margin-left:240px;min-height:100vh;position:relative;z-index:2}
+
+/* ══ HERO ══ */
+#hero{position:relative;height:100vh;min-height:660px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#hcv{position:absolute;inset:0;width:100%;height:100%}
+/* HUD */
+.hud{position:absolute;z-index:4;pointer-events:none}
+.hud-tl{top:1.5rem;left:1.5rem}.hud-tr{top:1.5rem;right:1.5rem}.hud-bl{bottom:1.5rem;left:1.5rem}.hud-br{bottom:1.5rem;right:1.5rem}
+.hud-box{background:rgba(3,8,16,.75);border:1px solid rgba(0,240,255,.15);padding:.5rem .8rem;font-size:.58rem;color:#88b5ca;backdrop-filter:blur(5px);border-radius:2px;line-height:2;min-width:130px}
+.hud-box .hv{color:var(--g);font-weight:700}.hud-box .hk{color:var(--c)}
+/* scan line in hud */
+.hud-box::after{content:'';position:absolute;left:0;right:0;height:1px;background:rgba(0,240,255,.1);animation:scan 3s linear infinite}
+@keyframes scan{0%{top:0}100%{top:100%}}
+/* hero content */
+.hc{position:relative;z-index:3;text-align:center;padding:2rem}
+.badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(0,240,255,.06);border:1px solid rgba(0,240,255,.22);color:var(--c);font-size:.63rem;padding:.2rem .8rem;letter-spacing:.18em;margin-bottom:1.1rem;border-radius:2px}
+.badge .bd{width:6px;height:6px;border-radius:50%;background:var(--g);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 6px var(--g)}50%{opacity:.25;box-shadow:none}}
+.hn{font-size:clamp(2.4rem,6vw,4.2rem);font-weight:700;color:#fff;letter-spacing:.02em;margin-bottom:.3rem;text-shadow:0 0 60px rgba(0,240,255,.25)}
+.hn span{color:var(--c);text-shadow:0 0 30px rgba(0,240,255,.6)}
+.hr{font-size:clamp(.78rem,1.8vw,.94rem);color:var(--g);min-height:1.4em;margin-bottom:1.5rem}
+.hm{display:flex;gap:1.2rem;justify-content:center;flex-wrap:wrap;font-size:.66rem;color:#9abccc;margin-bottom:1.8rem}
+.hm span{display:flex;align-items:center;gap:.35rem}.hm i{color:var(--a)}
+.hbtns{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.45rem;padding:.52rem 1.2rem;font-family:var(--font);font-size:.72rem;cursor:pointer;text-decoration:none;border-radius:2px;transition:all .2s;letter-spacing:.05em}
+.btn-g{border:1px solid var(--g);color:var(--g);background:transparent}
+.btn-g:hover{background:rgba(0,255,102,.1);box-shadow:0 0 24px rgba(0,255,102,.3)}
+.btn-c{border:1px solid rgba(0,240,255,.3);color:var(--c);background:transparent}
+.btn-c:hover{background:rgba(0,240,255,.07);box-shadow:0 0 20px rgba(0,240,255,.2)}
+
+/* ══ SECTION BASE ══ */
+.sec{padding:4.5rem 3rem 4rem;max-width:1020px;margin:0 auto}
+.sh{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.8rem;margin-bottom:2.2rem;padding-bottom:.7rem;border-bottom:1px solid var(--border)}
+.sp{color:#7ab0c8;font-size:.6rem;margin-bottom:.2rem}
+.sp .sd{color:var(--a)}.sp .sf{color:var(--c)}
+.st{font-size:1.2rem;font-weight:700;color:#fff;letter-spacing:.03em}
+.sbg{background:rgba(0,240,255,.07);border:1px solid rgba(0,240,255,.2);color:#66e8f8;font-size:.6rem;padding:.18rem .55rem;border-radius:2px;white-space:nowrap;align-self:flex-end}
+
+/* TERM CARD */
+.tc{background:var(--card);border:1px solid var(--border);border-top:2px solid var(--c);border-radius:3px;overflow:hidden;transition:box-shadow .3s}
+.tc:hover{box-shadow:0 0 28px rgba(0,240,255,.07)}
+.tb{background:var(--bg2);padding:.42rem .9rem;display:flex;align-items:center;gap:.38rem;border-bottom:1px solid var(--border)}
+.tb .d{width:8px;height:8px;border-radius:50%}
+.dr{background:#ff5f57}.dy{background:#febc2e}.dg{background:#28c840}
+.tb-t{color:#8fc0d8;font-size:.6rem;margin-left:.3rem}
+.tbody{padding:1rem 1.3rem;font-size:.75rem;line-height:1.95}
+.pl{color:var(--g)}.cm{color:var(--c)}.ot{color:#c8dff0;padding-left:1rem}
+.ok{color:var(--a)}.hi{color:var(--g)}
+
+/* ABOUT STATS */
+.astats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.8rem}
+.asc{background:var(--card);border:1px solid var(--border);border-top:2px solid var(--g);padding:1.1rem;text-align:center;transition:all .3s;position:relative;overflow:hidden}
+.asc::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(0,255,102,.05),transparent 70%)}
+.asc:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.asc .n{font-size:1.9rem;font-weight:700;color:var(--g);display:block}
+.asc .l{font-size:.58rem;color:#8ab8cc;letter-spacing:.1em;text-transform:uppercase}
+.asc.c2 .n{color:var(--c)}.asc.c2{border-top-color:var(--c)}
+.asc.c3 .n{color:var(--a)}.asc.c3{border-top-color:var(--a)}
+.asc.c4 .n{color:var(--p)}.asc.c4{border-top-color:var(--p)}
+
+/* TOPOLOGY */
+#topo-sec{background:var(--bg2)}
+.topo-wrap{position:relative;overflow:hidden}
+#topo-cv{width:100%;height:500px;display:block}
+.topo-info{position:absolute;top:1rem;right:1rem;background:rgba(3,8,16,.88);border:1px solid rgba(0,240,255,.14);padding:.7rem .9rem;font-size:.6rem;color:#90bece;backdrop-filter:blur(6px);border-radius:3px;min-width:155px}
+.topo-info .ti{color:var(--c);font-size:.62rem;font-weight:600;margin-bottom:.45rem}
+.ti-row{display:flex;justify-content:space-between;gap:.8rem;padding:.12rem 0;border-bottom:1px solid rgba(0,240,255,.04)}
+.ti-row .tv{color:var(--g)}
+.topo-leg{display:flex;gap:1.2rem;flex-wrap:wrap;padding:.8rem 3rem;border-top:1px solid var(--border)}
+.tleg{display:flex;align-items:center;gap:.45rem;font-size:.62rem;color:#90bccc}
+.ld{width:9px;height:9px;border-radius:50%}
+
+/* SKILLS */
+.sk-outer{background:var(--bg2)}
+.sk-inner{max-width:1020px;margin:0 auto;padding:4.5rem 3rem 4rem}
+.sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1rem;margin-bottom:2rem}
+.skb{background:var(--card);border:1px solid var(--border);padding:1.1rem 1.2rem;transition:all .25s;position:relative;overflow:hidden;cursor:default}
+.skb::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--c),transparent);transition:left .4s}
+.skb:hover{border-color:rgba(0,240,255,.28);box-shadow:0 0 22px rgba(0,240,255,.07)}
+.skb:hover::before{left:100%}
+.skbh{display:flex;align-items:center;gap:.55rem;margin-bottom:.85rem;font-size:.72rem;color:var(--a);font-weight:600}
+.tag{display:inline-block;font-size:.6rem;padding:.13rem .46rem;margin:.17rem;border-radius:2px;transition:all .2s;cursor:default}
+.tg{background:rgba(0,255,102,.07);border:1px solid rgba(0,255,102,.18);color:var(--g)}
+.tc2{background:rgba(0,240,255,.07);border:1px solid rgba(0,240,255,.18);color:var(--c)}
+.ta{background:rgba(255,176,0,.07);border:1px solid rgba(255,176,0,.18);color:var(--a)}
+.tp{background:rgba(176,96,255,.07);border:1px solid rgba(176,96,255,.18);color:var(--p)}
+.tag:hover{transform:translateY(-1px);filter:brightness(1.35)}
+/* skill bars */
+.sbar-row{display:flex;align-items:center;gap:.7rem;margin-bottom:.38rem;font-size:.62rem;color:#90c0d5}
+.sbl{width:95px;flex-shrink:0}
+.sbt{flex:1;height:3px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;position:relative}
+.sbt::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.03) 25%,rgba(255,255,255,.07) 50%,rgba(255,255,255,.03) 75%);animation:shimmer 2.5s infinite;background-size:200% 100%}
+@keyframes shimmer{0%{background-position:200%}100%{background-position:-200%}}
+.sbf{height:100%;border-radius:2px;width:0;transition:width 1.4s cubic-bezier(.25,.46,.45,.94)}
+.sbp{width:28px;text-align:right;color:var(--c);font-size:.58rem}
+
+/* EXPERIENCE */
+.exp-tl{position:relative;padding-left:2rem}
+.exp-tl::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--c),rgba(0,240,255,.03))}
+.exp-it{margin-bottom:2rem;position:relative}
+.exp-it::before{content:'';position:absolute;left:-2.27rem;top:.5rem;width:10px;height:10px;border-radius:50%;background:var(--c);border:2px solid var(--bg);box-shadow:0 0 12px var(--c),0 0 24px rgba(0,240,255,.3)}
+.exp-cd{background:var(--card);border:1px solid var(--border);padding:1.1rem 1.3rem;border-radius:3px;transition:all .25s}
+.exp-cd:hover{border-color:rgba(0,240,255,.18);box-shadow:0 4px 28px rgba(0,0,0,.35)}
+.exp-hdr{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.4rem;margin-bottom:.35rem}
+.eco{color:var(--c);font-size:.86rem;font-weight:700}
+.erl{color:var(--a);font-size:.68rem;margin-bottom:.5rem}
+.edt{background:var(--bg2);border:1px solid var(--border);color:#9abccc;font-size:.58rem;padding:.08rem .48rem;white-space:nowrap;border-radius:2px}
+.etags{display:flex;flex-wrap:wrap;gap:.28rem;margin-bottom:.55rem}
+.eul{list-style:none;display:flex;flex-direction:column;gap:.28rem}
+.eul li{font-size:.7rem;color:#c5daea;padding-left:1rem;position:relative;line-height:1.6}
+.eul li::before{content:'▸';position:absolute;left:0;color:var(--g);font-size:.56rem;top:.12em}
+
+/* NETMAP */
+#nm-sec{background:var(--bg2)}
+.nm-wrap{position:relative}
+#nm-cv{width:100%;height:540px;display:block}
+.nm-ov{position:absolute;top:1rem;right:1rem;background:rgba(3,8,16,.88);border:1px solid rgba(0,240,255,.14);padding:.75rem 1rem;font-size:.6rem;color:var(--dim);min-width:160px;backdrop-filter:blur(6px);border-radius:3px}
+.nm-ov .nt{color:var(--c);font-size:.64rem;font-weight:600;margin-bottom:.5rem}
+.nsr{display:flex;justify-content:space-between;gap:1rem;padding:.12rem 0;border-bottom:1px solid rgba(0,240,255,.04)}
+.nsr .nv{color:var(--g)}
+
+/* PACKET FLOW SECTION */
+#pf-sec{background:var(--bg3)}
+.pf-wrap{position:relative}
+#pf-cv{width:100%;height:220px;display:block}
+
+/* EDUCATION */
+.edu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem}
+.edu-c{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--p);padding:.95rem 1.1rem;transition:all .2s}
+.edu-c:hover{border-left-color:var(--c);box-shadow:0 0 16px rgba(0,240,255,.07)}
+.edu-d{color:#fff;font-size:.76rem;font-weight:600;margin-bottom:.22rem}
+.edu-i{color:var(--a);font-size:.65rem;margin-bottom:.12rem}
+.edu-y{color:#8ab8cc;font-size:.6rem}
+.crt-c{background:var(--card);border:1px solid rgba(255,176,0,.18);border-left:3px solid var(--a);padding:.9rem 1.1rem;transition:all .2s}
+.crt-c:hover{box-shadow:0 0 16px rgba(255,176,0,.1)}
+
+/* LIVE MONITOR */
+#mon-sec{background:var(--bg3)}
+.mon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:1rem;margin-bottom:1.4rem}
+.mon-c{background:var(--card);border:1px solid var(--border);padding:1rem;position:relative;overflow:hidden;cursor:default;transition:all .2s}
+.mon-c:hover{border-color:rgba(0,255,102,.2)}
+.mon-c::after{content:'';position:absolute;bottom:0;left:0;height:2px;background:var(--g);width:0;animation:mbar 3.5s ease-in-out infinite alternate}
+@keyframes mbar{to{width:100%}}
+.mon-c.c2::after{background:var(--c);animation-duration:4.2s}
+.mon-c.c3::after{background:var(--a);animation-duration:2.8s}
+.mon-c.c4::after{background:var(--p);animation-duration:5.5s}
+.mon-lbl{color:#90bace;font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.3rem}
+.mon-val{font-size:1.35rem;font-weight:700;font-family:var(--font);color:var(--g)}
+.mon-c.c2 .mon-val{color:var(--c)}.mon-c.c3 .mon-val{color:var(--a)}.mon-c.c4 .mon-val{color:var(--p)}
+.mon-sub{color:#80aabf;font-size:.56rem;margin-top:.1rem}
+#live-log{background:#020810;border:1px solid var(--border);border-top:2px solid var(--g);height:170px;overflow-y:auto;font-size:.66rem;padding:.8rem 1rem;line-height:2;border-radius:0 0 3px 3px}
+#live-log::-webkit-scrollbar{width:3px}
+#live-log::-webkit-scrollbar-thumb{background:var(--dim)}
+.lg{color:var(--g)}.lc{color:var(--c)}.la{color:var(--a)}.lr{color:var(--r)}.ld2{color:#7aabbc}
+
+/* TERMINAL */
+#tw{background:#040c18;border:1px solid var(--border);border-top:2px solid var(--g);border-radius:3px;overflow:hidden;max-width:800px;margin:0 auto;box-shadow:0 0 60px rgba(0,255,102,.06)}
+#to{padding:1rem 1.2rem;height:360px;overflow-y:auto;font-size:.74rem;line-height:1.95}
+#to::-webkit-scrollbar{width:3px}#to::-webkit-scrollbar-thumb{background:var(--dim)}
+.tl{display:block;margin-bottom:.04rem}
+.tps{color:var(--g)}.tcm{color:#fff}.ttx{color:#c8dff0}
+.tk{color:var(--a)}.tv{color:var(--c)}.te{color:var(--r)}.tok{color:var(--g)}
+.ts{color:var(--p);font-weight:600}.tdm{color:#80aabe}
+#tir{display:flex;align-items:center;gap:.5rem;padding:.62rem 1.2rem;border-top:1px solid var(--border);background:#040c18}
+#tir .ps{color:var(--g);font-size:.74rem;white-space:nowrap}
+#ti{flex:1;background:transparent;border:none;outline:none;color:#fff;font-family:var(--font);font-size:.74rem;caret-color:var(--g)}
+.thint{text-align:center;margin-top:.75rem;font-size:.62rem;color:#88b0c8}
+.hc{color:var(--a);background:rgba(255,176,0,.08);padding:0 .3rem;border-radius:2px;cursor:pointer;transition:color .2s}
+.hc:hover{color:var(--c)}
+
+/* CONTACT */
+.con-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.con-it{background:var(--card);border:1px solid var(--border);padding:1rem 1.1rem 1rem .9rem;display:flex;align-items:center;gap:.65rem;text-decoration:none;color:#c0d8e8;transition:all .2s;min-width:0;overflow:hidden}
+.con-it:hover{border-color:var(--c);color:var(--c);box-shadow:0 0 16px rgba(0,240,255,.09)}
+.con-it i{color:var(--a);font-size:.95rem;width:18px;text-align:center;flex-shrink:0}
+.clbl{font-size:.58rem;color:#8abccc;display:block;margin-bottom:.07rem;text-transform:uppercase;letter-spacing:.08em}
+.cval{font-size:.7rem;word-break:break-word;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* FOOTER */
+footer{text-align:center;padding:2rem;border-top:1px solid var(--border);font-size:.6rem;color:#80a8bc;line-height:2.3;position:relative;z-index:2}
+footer .fg{color:var(--g)}
+
+/* CURSOR */
+.cur{display:inline-block;width:2px;height:1em;background:var(--g);margin-left:2px;vertical-align:middle;animation:blink 1s step-end infinite}
+
+/* REVEAL */
+.rev{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}
+.rev.vis{opacity:1;transform:none}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  #sidebar{transform:translateX(-100%)}.#sidebar.op{transform:translateX(0)}
+  #hbg{display:block}#main{margin-left:0}
+  .sec,.sk-inner{padding:3.5rem 1.2rem 3rem}
+  .astats{grid-template-columns:1fr 1fr}.hud-bl,.hud-br{display:none}
+}
+@media(max-width:500px){.astats{grid-template-columns:1fr 1fr}.hm{flex-direction:column;gap:.4rem}}
+
+/* OSI MODEL */
+#osi-sec{background:var(--bg2)}
+#osi-cv{cursor:pointer;display:block}
+/* LINUX DEEP */
+#linux-sec{background:var(--bg2)}
+.lx-tab-active{border-bottom-color:var(--c)!important;color:var(--c)!important;background:rgba(0,240,255,.08)!important}
+
+
+@media(max-width:700px){
+  .con-grid{grid-template-columns:1fr 1fr !important}
+  .con-it{padding:.75rem .8rem}
+}
+@media(max-width:400px){
+  .con-grid{grid-template-columns:1fr !important}
+}
+/* OSI responsive */
+@media(max-width:750px){
+  #osi-sec .osi-grid{grid-template-columns:1fr !important}
+}
+
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ── SIDEBAR ── -->
+<nav id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">
+      <div class="sb-icon"><i class="fa fa-network-wired"></i></div>
+      <div><div class="sb-n">Vikrant Mendhe</div><div class="sb-r">Linux Admin · Network Eng.</div></div>
+    </div>
+    <div class="sb-prompt">root@vikrant:~$ <span class="cur"></span></div>
+    <div class="sb-stats">
+      <div class="sb-st"><span class="n">5+</span><span class="l">Years</span></div>
+      <div class="sb-st"><span class="n" style="color:var(--c)">70+</span><span class="l">Systems</span></div>
+      <div class="sb-st"><span class="n" style="color:var(--a)">4</span><span class="l">Employers</span></div>
+      <div class="sb-st"><span class="n" style="color:var(--p)">2</span><span class="l">Certs</span></div>
+    </div>
+    <div class="sb-radar"><canvas id="mini-cv"></canvas></div>
+    <div class="pkt-row"><span>packets routed:</span><span class="pkt-val" id="sb-p">0</span></div>
+  </div>
+  <div class="sb-nav">
+    <div class="nav-sec">/ filesystem</div>
+    <a class="ni act" href="#hero"><span class="br">├─</span><i class="fa fa-home ic"></i>/root</a>
+    <a class="ni" href="#about"><span class="br">├─</span><i class="fa fa-user ic"></i>/about</a>
+    <a class="ni" href="#topo-sec"><span class="br">├─</span><i class="fa fa-diagram-project ic"></i>/topology</a>
+    <a class="ni" href="#skills"><span class="br">├─</span><i class="fa fa-microchip ic"></i>/skills</a>
+    <a class="ni" href="#experience"><span class="br">├─</span><i class="fa fa-briefcase ic"></i>/experience</a>
+    <a class="ni" href="#osi-sec"><span class="br">├─</span><i class="fa fa-layer-group ic"></i>/osi-model</a>
+    <a class="ni" href="#linux-sec"><span class="br">├─</span><i class="fa fa-linux ic"></i>/linux-deep</a>
+    <a class="ni" href="#education"><span class="br">├─</span><i class="fa fa-graduation-cap ic"></i>/education</a>
+    <a class="ni" href="#mon-sec"><span class="br">├─</span><i class="fa fa-chart-line ic"></i>/monitor</a>
+    <a class="ni" href="#term-sec"><span class="br">├─</span><i class="fa fa-terminal ic"></i>/terminal</a>
+    <a class="ni" href="#contact"><span class="br">└─</span><i class="fa fa-envelope ic"></i>/contact</a>
+  </div>
+  <div class="sb-foot">
+    <div><span class="dot"></span>Online · Nagpur, Maharashtra</div>
+    <div>uptime: 5+ yrs · RHCSA/RHCE</div>
+    <div>kernel: 5.14.0-362.el9.x86_64</div>
+    <div>SELinux: <span style="color:var(--g)">enforcing</span> · fw: <span style="color:var(--g)">active</span></div>
+  </div>
+</nav>
+
+<button id="hbg" onclick="toggleSB()"><i class="fa fa-bars"></i></button>
+<div id="ov" onclick="toggleSB()"></div>
+
+<main id="main">
+
+<!-- ══ HERO ══ -->
+<section id="hero">
+  <canvas id="hcv"></canvas>
+  <!-- HUDs -->
+  <div class="hud hud-tl"><div class="hud-box" style="position:relative">
+    <div><span class="hk">Host:</span> <span class="hv">vikrant-node01</span></div>
+    <div><span class="hk">IP:</span> <span class="hv">192.168.1.42</span></div>
+    <div><span class="hk">GW:</span> <span class="hv">192.168.1.1</span></div>
+    <div><span class="hk">DNS:</span> <span class="hv">8.8.8.8, 8.8.4.4</span></div>
+  </div></div>
+  <div class="hud hud-tr"><div class="hud-box" style="position:relative">
+    <div><span class="hk">RHEL</span> <span class="hv">9.3</span></div>
+    <div><span class="hk">Kernel</span> <span class="hv">5.14.0-362</span></div>
+    <div><span class="hk">Ansible</span> <span class="hv">2.16.0</span></div>
+    <div><span class="hk">SELinux</span> <span class="hv">enforcing</span></div>
+  </div></div>
+  <div class="hud hud-bl"><div class="hud-box" style="position:relative">
+    <div><span class="hk">eth0:</span> <span class="hv" id="h-eth">UP ↑↓</span></div>
+    <div><span class="hk">NFS:</span> <span class="hv">mounted</span></div>
+    <div><span class="hk">Apache:</span> <span class="hv">active</span></div>
+    <div><span class="hk">Samba:</span> <span class="hv">active</span></div>
+  </div></div>
+  <div class="hud hud-br"><div class="hud-box" style="position:relative">
+    <div><span class="hk">Nodes:</span> <span class="hv" id="h-nd">0</span></div>
+    <div><span class="hk">Links:</span> <span class="hv" id="h-lk">0</span></div>
+    <div><span class="hk">Pkts:</span> <span class="hv" id="h-pk">0</span></div>
+    <div><span class="hk">Load:</span> <span class="hv" id="h-ld">0.42</span></div>
+  </div></div>
+
+  <div class="hc">
+    <div class="badge"><span class="bd"></span>SYSTEM ONLINE · IT INFRASTRUCTURE · NETWORK ADMIN</div>
+    <div class="hn">Vikrant <span>Mendhe</span></div>
+    <div class="hr" id="tw2"><span class="cur"></span></div>
+    <div class="hm">
+      <span><i class="fa fa-location-dot"></i>Nagpur, Maharashtra</span>
+      <span><i class="fa fa-phone"></i>+91-7066656618</span>
+      <span><i class="fa fa-shield-halved"></i>RHCSA / RHCE</span>
+      <span><i class="fa fa-server"></i>5+ Years Exp.</span>
+      <span><i class="fa fa-envelope"></i>vikrantmendhe7066@gmail.com</span>
+    </div>
+    <div class="hbtns">
+      <a class="btn btn-g" href="#term-sec"><i class="fa fa-terminal"></i>Launch Terminal</a>
+      <a class="btn btn-c" href="#topo-sec"><i class="fa fa-diagram-project"></i>Network Topology</a>
+      <a class="btn btn-c" href="#osi-sec"><i class="fa fa-layer-group"></i>OSI Model</a>
+    </div>
+  </div>
+</section>
+
+<!-- ══ ABOUT ══ -->
+<section id="about" class="sec rev">
+  <div class="sh">
+    <div><div class="sp"><span class="sd">~/</span><span class="sf">about.sh</span></div><div class="st">Professional Summary</div></div>
+    <div class="sbg">[ uptime: 5+ years ]</div>
+  </div>
+  <div class="astats">
+    <div class="asc"><span class="n">5+</span><span class="l">Years Experience</span></div>
+    <div class="asc c2"><span class="n">70+</span><span class="l">Systems Managed</span></div>
+    <div class="asc c3"><span class="n">4</span><span class="l">Employers</span></div>
+    <div class="asc c4"><span class="n">2</span><span class="l">Certifications</span></div>
+  </div>
+  <div class="tc">
+    <div class="tb"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div><div class="tb-t">cat ~/about.txt</div></div>
+    <div class="tbody">
+      <div><span class="pl">$</span> <span class="cm">cat about.txt</span></div>
+      <div class="ot" style="color:#c8dff0">IT Professional with <span class="hi">5+ years</span> of experience in Network Administration,<br>
+      Linux Training, and Desktop Support.<br><br>
+      Proven expertise in configuring network devices, managing server environments<br>
+      (<span class="hi">RHCSA/RHCE</span>), and troubleshooting hardware/software issues.<br><br>
+      Proven ability to automate workflows using <span class="hi">Ansible</span> and maintain<br>
+      high-availability environments — Apache, Samba, NFS, AutoFS.<br><br>
+      <span style="color:var(--c)">Languages:</span> English · Hindi · Marathi</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ TOPOLOGY ══ -->
+<section id="topo-sec">
+  <div style="max-width:1020px;margin:0 auto;padding:4.5rem 3rem 0" class="rev">
+    <div class="sh">
+      <div><div class="sp"><span class="sd">~/</span><span class="sf">network/topology.map</span></div><div class="st">Network Topology — Live Simulation</div></div>
+      <div class="sbg">[ interactive · hover nodes ]</div>
+    </div>
+  </div>
+  <div class="topo-wrap">
+    <canvas id="topo-cv"></canvas>
+    <div class="topo-info">
+      <div class="ti"><i class="fa fa-satellite-dish"></i> Topology Stats</div>
+      <div class="ti-row"><span>Devices</span><span class="tv" id="tp-dev">0</span></div>
+      <div class="ti-row"><span>Links</span><span class="tv" id="tp-lnk">0</span></div>
+      <div class="ti-row"><span>Packets</span><span class="tv" id="tp-pk">0</span></div>
+      <div class="ti-row"><span>Uptime</span><span class="tv">99.9%</span></div>
+      <div class="ti-row"><span>Mode</span><span class="tv">Full-duplex</span></div>
+    </div>
+  </div>
+  <div class="topo-leg">
+    <div class="tleg"><div class="ld" style="background:#00f0ff;box-shadow:0 0 6px #00f0ff"></div>Router/Core</div>
+    <div class="tleg"><div class="ld" style="background:#00ff66;box-shadow:0 0 6px #00ff66"></div>Servers</div>
+    <div class="tleg"><div class="ld" style="background:#ffb000;box-shadow:0 0 6px #ffb000"></div>Switch/LAN</div>
+    <div class="tleg"><div class="ld" style="background:#b060ff;box-shadow:0 0 6px #b060ff"></div>Workstation</div>
+    <div class="tleg"><div class="ld" style="background:#ff4060;box-shadow:0 0 6px #ff4060"></div>Firewall</div>
+    <div class="tleg" style="margin-left:auto;font-size:.58rem;color:#88bccc">Drag nodes · Watch packets</div>
+  </div>
+</section>
+
+<!-- ══ SKILLS ══ -->
+<section id="skills" class="sk-outer">
+  <div class="sk-inner rev">
+    <div class="sh">
+      <div><div class="sp"><span class="sd">~/</span><span class="sf">skills.txt</span></div><div class="st">Technical Skills</div></div>
+    </div>
+    <div class="sk-grid">
+      <div class="skb"><div class="skbh"><i class="fa fa-linux"></i>Operating Systems</div>
+        <span class="tag tg">Linux RedHat</span><span class="tag tg">RHEL</span><span class="tag tc2">Windows</span><span class="tag tc2">OS Deployment</span><span class="tag tc2">Troubleshooting</span></div>
+      <div class="skb"><div class="skbh"><i class="fa fa-server"></i>Linux Administration</div>
+        <span class="tag tg">RHCSA</span><span class="tag tg">RHCE</span><span class="tag tc2">File Permissions</span><span class="tag tc2">LVM Storage</span><span class="tag tc2">SELinux</span><span class="tag tc2">Firewalld</span><span class="tag tc2">IPTables</span></div>
+      <div class="skb"><div class="skbh"><i class="fa fa-network-wired"></i>Networking</div>
+        <span class="tag ta">Network Config</span><span class="tag ta">LAN Troubleshoot</span><span class="tag ta">IP Addressing</span><span class="tag ta">NFS</span><span class="tag ta">AutoFS</span><span class="tag ta">Cable Crimping</span><span class="tag ta">IO Patching</span></div>
+      <div class="skb"><div class="skbh"><i class="fa fa-cube"></i>Servers &amp; Tools</div>
+        <span class="tag tc2">Apache</span><span class="tag tc2">Samba</span><span class="tag tg">Ansible</span><span class="tag tc2">NAS Server</span><span class="tag tc2">MTS</span><span class="tag tg">SSH/OpenSSH</span></div>
+      <div class="skb"><div class="skbh"><i class="fa fa-shield-halved"></i>Security</div>
+        <span class="tag tg">SELinux Policies</span><span class="tag tg">Firewall Zones</span><span class="tag tg">SSH Hardening</span><span class="tag tg">SSH Key Auth</span><span class="tag tg">Port Forwarding</span><span class="tag tc2">netstat/ss</span><span class="tag tc2">nftables</span></div>
+      <div class="skb"><div class="skbh"><i class="fa fa-computer"></i>Hardware &amp; Support</div>
+        <span class="tag ta">System Assembly</span><span class="tag ta">Active Directory</span><span class="tag ta">CRM Admin</span><span class="tag ta">Printer Mgmt</span><span class="tag ta">Driver Config</span><span class="tag ta">MIS Reports</span></div>
+    </div>
+    <div class="tc">
+      <div class="tb"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div><div class="tb-t">htop — skill proficiency matrix</div></div>
+      <div class="tbody"><div id="sbars"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ EXPERIENCE ══ -->
+<section id="experience" class="sec rev">
+  <div class="sh">
+    <div><div class="sp"><span class="sd">~/</span><span class="sf">experience/</span></div><div class="st">Professional Experience</div></div>
+  </div>
+  <div class="exp-tl">
+
+    <div class="exp-it"><div class="exp-cd">
+      <div class="exp-hdr">
+        <div><div class="eco">Artefact Projects LTD.</div><div class="erl">IT Infrastructure &amp; Systems Management</div></div>
+        <div class="edt">Apr 2026 – Present</div>
+      </div>
+      <div class="etags"><span class="tag tc2">Active Directory</span><span class="tag tc2">MIS Reports</span><span class="tag ta">Hardware Mgmt</span><span class="tag tg">NAAS Servers</span><span class="tag tc2">CRM Admin</span><span class="tag ta">Printer Fleet</span></div>
+      <ul class="eul">
+        <li>Oversee critical IT systems including MIS reports, Active Directory management, and NAAS servers with user access control and security protocols.</li>
+        <li>Manage comprehensive hardware inventory including computer systems, peripherals, and networking equipment with full diagnostics.</li>
+        <li>Perform network infrastructure tasks: cable crimping, IO box patching, and network connectivity setup.</li>
+        <li>Provide end-user technical support: Windows OS installation, software deployment, and driver configuration.</li>
+        <li>Administer CRM systems — managing user access, customizing workflows, generating management reports.</li>
+      </ul>
+    </div></div>
+
+    <div class="exp-it"><div class="exp-cd">
+      <div class="exp-hdr">
+        <div><div class="eco">Unisoft Technologies</div><div class="erl">System Admin / Linux Trainer (RHCSA/RHCE)</div></div>
+        <div class="edt">Aug 2022 – Present</div>
+      </div>
+      <div class="etags"><span class="tag tg">RHCSA</span><span class="tag tg">RHCE</span><span class="tag tg">Ansible</span><span class="tag tc2">Apache</span><span class="tag tc2">Samba</span><span class="tag tg">SELinux</span><span class="tag tc2">LVM</span></div>
+      <ul class="eul">
+        <li>Expert in Linux RHEL and Windows: enterprise-level installation, configuration, and advanced troubleshooting.</li>
+        <li>Manage file permissions, SELinux security policies, and Firewalld/IPTables for robust system hardening.</li>
+        <li>Advanced LVM, partitioning, and disk quota management for scalable data storage solutions.</li>
+        <li>Use Ansible for automated configuration management, orchestration, and streamlining repetitive tasks.</li>
+        <li>Deliver professional RHCSA &amp; RHCE training — file permissions, storage, SELinux, firewall, NFS, AutoFS, Ansible.</li>
+      </ul>
+    </div></div>
+
+    <div class="exp-it"><div class="exp-cd">
+      <div class="exp-hdr">
+        <div><div class="eco">Prerna College of Commerce, Science &amp; Arts</div><div class="erl">Lab Assistant</div></div>
+        <div class="edt">Jun 2024 – Aug 2025</div>
+      </div>
+      <div class="etags"><span class="tag ta">Network Room</span><span class="tag tc2">LAN Mgmt</span><span class="tag tg">Firewalld</span><span class="tag tg">SSH Hardening</span><span class="tag tg">RedHat Training</span></div>
+      <ul class="eul">
+        <li>Managed central network room and configured critical network devices and switches.</li>
+        <li>Performed network troubleshooting, managed LAN connections, and IP addressing.</li>
+        <li>Implemented firewall rules using Firewalld and iptables/nftables for system security.</li>
+        <li>Configured and hardened SSH (OpenSSH) with SSH keys and port forwarding.</li>
+        <li>Provided professional training on RedHat Linux modules to students and professionals.</li>
+      </ul>
+    </div></div>
+
+    <div class="exp-it"><div class="exp-cd">
+      <div class="exp-hdr">
+        <div><div class="eco">AK Computers Nagpur</div><div class="erl">Computer Operator &amp; MTS</div></div>
+        <div class="edt">2018 – 2021</div>
+      </div>
+      <div class="etags"><span class="tag ta">70+ Systems</span><span class="tag tc2">Hardware Trainer</span><span class="tag ta">Maintenance</span></div>
+      <ul class="eul">
+        <li>Maintained and managed a fleet of 70+ computer systems with full hardware and OS support.</li>
+        <li>Served as Part-Time Hardware Teacher providing training on basic networking and hardware.</li>
+      </ul>
+    </div></div>
+
+    <div class="exp-it"><div class="exp-cd">
+      <div class="exp-hdr">
+        <div><div class="eco">Bhagyashri Global Skillsolution Pvt. Ltd.</div><div class="erl">Computer Hardware Technician</div></div>
+        <div class="edt">2017 – 2018</div>
+      </div>
+      <div class="etags"><span class="tag ta">System Assembly</span><span class="tag tc2">Windows Install</span><span class="tag ta">Troubleshooting</span></div>
+      <ul class="eul">
+        <li>Assembled and maintained computer systems for schools, offices, and personal use.</li>
+        <li>Executed hardware and Windows installations, resolving technical troubleshooting issues.</li>
+      </ul>
+    </div></div>
+
+  </div>
+</section>
+
+
+<!-- ══ OSI MODEL ══ -->
+<section id="osi-sec">
+  <div style="max-width:1020px;margin:0 auto;padding:4.5rem 3rem 0" class="rev">
+    <div class="sh">
+      <div><div class="sp"><span class="sd">~/</span><span class="sf">network/osi-model.map</span></div><div class="st">OSI Model — Interactive Reference</div></div>
+      <div class="sbg">[ click layers · hover to inspect ]</div>
+    </div>
+  </div>
+
+  <!-- OSI Canvas + Layer Panel -->
+  <div style="display:grid;grid-template-columns:1fr 360px;gap:0;max-width:1020px;margin:0 auto;padding:0 3rem 0">
+
+    <!-- LEFT: animated OSI stack -->
+    <div style="position:relative;overflow:hidden;min-height:520px">
+      <canvas id="osi-cv" style="width:100%;height:520px;display:block"></canvas>
+    </div>
+
+    <!-- RIGHT: layer detail panel -->
+    <div style="background:var(--card);border:1px solid var(--border);border-left:none;padding:1.2rem 1.3rem;display:flex;flex-direction:column;gap:0;overflow-y:auto;max-height:520px;scrollbar-width:thin;scrollbar-color:var(--dim) transparent">
+      <div style="color:var(--c);font-size:.65rem;font-weight:700;margin-bottom:.8rem;border-bottom:1px solid var(--border);padding-bottom:.5rem">
+        <i class="fa fa-info-circle" style="margin-right:.4rem"></i>Layer Detail
+      </div>
+      <div id="osi-detail">
+        <div style="color:#88b0c8;font-size:.65rem;text-align:center;margin-top:2rem">
+          ← Click a layer to inspect
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OSI LIVE PACKET PATH -->
+  <div style="max-width:1020px;margin:0 auto;padding:1.5rem 3rem 0">
+    <div style="background:var(--card);border:1px solid var(--border);border-top:2px solid var(--g);padding:1rem 1.3rem">
+      <div style="color:var(--g);font-size:.65rem;font-weight:700;margin-bottom:.8rem"><i class="fa fa-route" style="margin-right:.4rem"></i>Live Packet Encapsulation — watch data travel down &amp; up the stack</div>
+      <canvas id="encap-cv" style="width:100%;height:90px;display:block"></canvas>
+    </div>
+  </div>
+
+  <!-- OSI PROTOCOL TABLE -->
+  <div style="max-width:1020px;margin:0 auto;padding:1.5rem 3rem 3rem">
+    <div class="tc">
+      <div class="tb"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div><div class="tb-t">cat /etc/osi-protocols.conf — Vikrant's stack expertise</div></div>
+      <div class="tbody">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.7rem;margin-top:.4rem" id="osi-proto-grid"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ LINUX DEEP DIVE ══ -->
+<section id="linux-sec" style="background:var(--bg2)">
+  <div style="max-width:1020px;margin:0 auto;padding:4.5rem 3rem 4rem" class="rev">
+    <div class="sh">
+      <div><div class="sp"><span class="sd">~/</span><span class="sf">linux/expertise.sh</span></div><div class="st">Linux Deep Expertise</div></div>
+      <div class="sbg">[ RHCSA · RHCE · 11 Topics · 5+ years ]</div>
+    </div>
+
+    <!-- BIG LINUX STATS ROW -->
+    <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:.6rem;margin-bottom:2rem" id="linux-stats-row"></div>
+
+    <!-- SECTION LABEL -->
+    <div style="font-size:.75rem;color:var(--c);font-weight:700;margin-bottom:.8rem"><i class="fa fa-terminal" style="margin-right:.5rem"></i>Command Showcase — Click a topic tab to explore</div>
+    <!-- COMMAND SHOWCASE TERMINAL -->
+    <div class="tc" style="margin-bottom:2rem">
+      <div class="tb"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div><div class="tb-t">linux-expertise.sh — live command showcase</div></div>
+      <div class="tbody" style="padding:0">
+        <!-- Tab bar -->
+        <div style="display:flex;gap:0;border-bottom:1px solid var(--border);overflow-x:auto" id="lx-tabs"></div>
+        <!-- Tab content -->
+        <div style="padding:1rem 1.3rem;min-height:180px;font-size:.72rem;line-height:1.9" id="lx-content"></div>
+      </div>
+    </div>
+
+    <!-- SECTION LABEL -->
+    <div style="font-size:.75rem;color:var(--a);font-weight:700;margin:.5rem 0 .8rem"><i class="fa fa-layer-group" style="margin-right:.5rem"></i>Core Concepts Deep Dive</div>
+    <!-- SUBSYSTEM DEEP DIVES grid -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:2rem" id="linux-subsystems"></div>
+
+    <!-- RHCSA/RHCE EXAM TOPICS -->
+    <div style="margin-bottom:2rem">
+      <div style="font-size:.8rem;color:var(--a);font-weight:700;margin-bottom:1rem"><i class="fa fa-certificate" style="margin-right:.5rem"></i>RHCSA / RHCE Certification Topics — Mastered</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.7rem" id="rhcsa-topics"></div>
+    </div>
+
+    <!-- LINUX COMMAND FREQUENCY MAP -->
+    <div class="tc">
+      <div class="tb"><div class="d dr"></div><div class="d dy"></div><div class="d dg"></div><div class="tb-t">history | awk '{print $2}' | sort | uniq -c | sort -rn | head -20</div></div>
+      <div class="tbody">
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end;min-height:80px" id="cmd-freq"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+<!-- ══ EDUCATION ══ -->
+<section id="education" class="sec rev">
+  <div class="sh">
+    <div><div class="sp"><span class="sd">~/</span><span class="sf">education/</span></div><div class="st">Education &amp; Certifications</div></div>
+  </div>
+  <div class="edu-grid" style="margin-bottom:1.4rem">
+    <div class="edu-c"><div class="edu-d">Bachelor of Arts (B.A.)</div><div class="edu-i">Yashwantrao Chavan Maharashtra Open University</div><div class="edu-y">2019 – 2024</div></div>
+    <div class="edu-c"><div class="edu-d">HSC — Higher Secondary Certificate</div><div class="edu-i">Maharashtra State Board</div><div class="edu-y">2019</div></div>
+    <div class="edu-c"><div class="edu-d">SSC — Secondary School Certificate</div><div class="edu-i">Maharashtra State Board</div><div class="edu-y">2015</div></div>
+  </div>
+  <div style="font-size:.76rem;color:var(--a);margin-bottom:.7rem;font-weight:600"><i class="fa fa-certificate" style="margin-right:.5rem"></i>Certifications</div>
+  <div class="edu-grid" style="margin-bottom:1.4rem">
+    <div class="crt-c"><div class="edu-d">Computer Hardware Assistant</div><div class="edu-y">Technical Certification</div></div>
+    <div class="crt-c"><div class="edu-d">Cloud Computing (Basics)</div><div class="edu-y">Technical Certification</div></div>
+  </div>
+  <div style="font-size:.76rem;color:var(--g);margin-bottom:.7rem;font-weight:600"><i class="fa fa-language" style="margin-right:.5rem"></i>Languages</div>
+  <div><span class="tag tg">English</span><span class="tag tg">Hindi</span><span class="tag tg">Marathi</span></div>
+</section>
+
+<!-- ══ MONITOR ══ -->
+<section id="mon-sec">
+  <div style="max-width:1020px;margin:0 auto;padding:4.5rem 3rem 4rem" class="rev">
+    <div class="sh">
+      <div><div class="sp"><span class="sd">~/</span><span class="sf">monitor/live.sh</span></div><div class="st">Live System Monitor</div></div>
+      <div class="sbg">[ auto-refresh 3s ]</div>
+    </div>
+    <div class="mon-grid">
+      <div class="mon-c"><div class="mon-lbl">Linux Admin</div><div class="mon-val" id="m1">95%</div><div class="mon-sub">RHCSA/RHCE proficiency</div></div>
+      <div class="mon-c c2"><div class="mon-lbl">Networking</div><div class="mon-val" id="m2">88%</div><div class="mon-sub">LAN/NFS/AutoFS</div></div>
+      <div class="mon-c c3"><div class="mon-lbl">Ansible</div><div class="mon-val" id="m3">78%</div><div class="mon-sub">Config management</div></div>
+      <div class="mon-c c4"><div class="mon-lbl">Security</div><div class="mon-val" id="m4">85%</div><div class="mon-sub">SELinux/Firewall</div></div>
+      <div class="mon-c"><div class="mon-lbl">Hardware</div><div class="mon-val" id="m5">90%</div><div class="mon-sub">Assembly/Maintenance</div></div>
+      <div class="mon-c c2"><div class="mon-lbl">Apache/Samba</div><div class="mon-val" id="m6">82%</div><div class="mon-sub">Server management</div></div>
+    </div>
+    <div class="tb" style="background:var(--bg2);border:1px solid var(--border);border-bottom:none;border-radius:3px 3px 0 0">
+      <div class="d dr"></div><div class="d dy"></div><div class="d dg"></div>
+      <div class="tb-t">journalctl -f — live network activity log</div>
+    </div>
+    <div id="live-log"></div>
+  </div>
+</section>
+
+<!-- ══ TERMINAL ══ -->
+<section id="term-sec" class="sec rev">
+  <div class="sh">
+    <div><div class="sp"><span class="sd">~/</span><span class="sf">terminal</span></div><div class="st">Interactive Terminal</div></div>
+  </div>
+  <div id="tw">
+    <div class="tb" style="background:#070f1c">
+      <div class="d dr"></div><div class="d dy"></div><div class="d dg"></div>
+      <div class="tb-t">vikrant@portfolio:~$ bash --login</div>
+    </div>
+    <div id="to"></div>
+    <div id="tir"><span class="ps">vikrant@portfolio:~$&nbsp;</span><input id="ti" type="text" autocomplete="off" spellcheck="false" placeholder="type a command…"/></div>
+  </div>
+  <div class="thint">
+    Try: <span class="hc" onclick="run('help')">help</span> ·
+    <span class="hc" onclick="run('cat skills.txt')">cat skills.txt</span> ·
+    <span class="hc" onclick="run('netstat -tulpn')">netstat -tulpn</span> ·
+    <span class="hc" onclick="run('ping 8.8.8.8')">ping 8.8.8.8</span> ·
+    <span class="hc" onclick="run('ansible-playbook site.yml')">ansible-playbook</span> ·
+    <span class="hc" onclick="run('iptables -L')">iptables -L</span> ·
+    <span class="hc" onclick="run('traceroute google.com')">traceroute</span> ·
+    <span class="hc" onclick="run('clear')">clear</span>
+  </div>
+</section>
+
+<!-- ══ CONTACT ══ -->
+<section id="contact" style="background:var(--bg2)">
+  <div style="max-width:1020px;margin:0 auto;padding:4.5rem 3rem 4rem" class="rev">
+    <div class="sh">
+      <div><div class="sp"><span class="sd">~/</span><span class="sf">contact</span></div><div class="st">Get In Touch</div></div>
+    </div>
+    <div class="con-grid">
+      <a class="con-it" href="tel:+917066656618"><i class="fa fa-phone"></i><div style="min-width:0;flex:1"><span class="clbl">Phone</span><span class="cval">+91-7066656618</span></div></a>
+      <a class="con-it" href="mailto:vikrantmendhe7066@gmail.com"><i class="fa fa-envelope"></i><div style="min-width:0;flex:1"><span class="clbl">Email</span><span class="cval" style="font-size:.65rem">vikrantmendhe7066@gmail.com</span></div></a>
+      <div class="con-it"><i class="fa fa-location-dot"></i><div style="min-width:0;flex:1"><span class="clbl">Location</span><span class="cval">Nagpur, Maharashtra, India</span></div></div>
+      <div class="con-it"><i class="fa fa-circle-check"></i><div style="min-width:0;flex:1"><span class="clbl">Status</span><span class="cval" style="color:var(--g);white-space:nowrap">● Open to Opportunities</span></div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fg">root@vikrant:~$ echo "Engineered with terminal precision &amp; deep network expertise"</div>
+  <div>© 2026 Vikrant Mendhe · Linux Admin · Network Engineer · Nagpur, Maharashtra</div>
+  <div>[ kernel: 5.14.0-362.el9 · ansible: 2.16 · selinux: enforcing · status: <span class="fg">running</span> · total-packets: <span class="fg" id="fp">0</span> ]</div>
+</footer>
+
+</main>
+<script>
+'use strict';
+// ═══════════════════ GLOBALS ═══════════════════
+let TOTAL_PKTS = 0;
+function addPkt(n){ TOTAL_PKTS+=n; document.getElementById('h-pk').textContent=TOTAL_PKTS; document.getElementById('sb-p').textContent=TOTAL_PKTS; document.getElementById('fp').textContent=TOTAL_PKTS; }
+
+// ═══════════════════ BACKGROUND CANVAS ═══════════════════
+(function(){
+  const cv=document.getElementById('bg-canvas'),ctx=cv.getContext('2d');
+  let pts=[];
+  function resize(){ cv.width=innerWidth; cv.height=innerHeight; }
+  function init(){ pts=[]; const n=Math.min(80,Math.floor(cv.width*cv.height/18000)); for(let i=0;i<n;i++) pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.12,vy:(Math.random()-.5)*.12,r:Math.random()*1.2+.5}); }
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){ const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy); if(d<100){ ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(0,240,255,${(1-d/100)*.08})`;ctx.lineWidth=.5;ctx.stroke(); } }
+    pts.forEach(p=>{ ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle='rgba(0,240,255,0.12)';ctx.fill(); p.x+=p.vx;p.y+=p.vy; if(p.x<0||p.x>cv.width)p.vx*=-1; if(p.y<0||p.y>cv.height)p.vy*=-1; });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',()=>{resize();init();});
+  resize();init();draw();
+})();
+
+// ═══════════════════ MINI SIDEBAR CANVAS ═══════════════════
+(function(){
+  const cv=document.getElementById('mini-cv'); if(!cv)return;
+  const ctx=cv.getContext('2d'); let pts=[];
+  function resize(){ cv.width=cv.offsetWidth;cv.height=cv.offsetHeight; }
+  function init(){ pts=[]; for(let i=0;i<14;i++) pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5}); }
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){ const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy); if(d<45){ ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(0,240,255,${(1-d/45)*.6})`;ctx.lineWidth=.7;ctx.stroke(); } }
+    pts.forEach(p=>{ ctx.beginPath();ctx.arc(p.x,p.y,1.8,0,Math.PI*2);ctx.fillStyle='rgba(0,255,102,0.9)';ctx.fill(); p.x+=p.vx;p.y+=p.vy; if(p.x<0||p.x>cv.width)p.vx*=-1; if(p.y<0||p.y>cv.height)p.vy*=-1; });
+    requestAnimationFrame(draw);
+  }
+  setTimeout(()=>{resize();init();draw();},50);
+})();
+
+// ═══════════════════ HERO CANVAS ═══════════════════
+(function(){
+  const cv=document.getElementById('hcv'),ctx=cv.getContext('2d');
+  let nodes=[],pkts=[],mouse={x:-9e9,y:-9e9},frame=0;
+  const N=100;
+  function resize(){ cv.width=cv.offsetWidth;cv.height=cv.offsetHeight;initNodes(); }
+  function initNodes(){
+    nodes=[];
+    const types=[{c:'#00f0ff',r:3},{c:'#00ff66',r:2.5},{c:'#ffb000',r:2},{c:'#b060ff',r:2}];
+    for(let i=0;i<N;i++){ const t=types[Math.floor(Math.random()*types.length)]; nodes.push({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.55,vy:(Math.random()-.5)*.55,r:t.r+(Math.random()-.5)*.8,c:t.c}); }
+    document.getElementById('h-nd').textContent=N;
+  }
+  function spawnPkt(a,b){ if(pkts.length>80)return; pkts.push({x:a.x,y:a.y,tx:b.x,ty:b.y,sx:a.x,sy:a.y,t:0,sp:.014+Math.random()*.01,c:a.c,sz:2.5}); }
+  let lkCount=0;
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    frame++; lkCount=0;
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<150){ lkCount++;
+          ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);
+          ctx.strokeStyle=`rgba(0,240,255,${(1-d/150)*.28})`;ctx.lineWidth=.8;ctx.stroke();
+          if(frame%100===0&&Math.random()<.07) spawnPkt(nodes[i],nodes[j]);
+        }
+      }
+      const mdx=nodes[i].x-mouse.x,mdy=nodes[i].y-mouse.y,md=Math.sqrt(mdx*mdx+mdy*mdy);
+      if(md<200){ ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(mouse.x,mouse.y);ctx.strokeStyle=`rgba(0,255,102,${(1-md/200)*.9})`;ctx.lineWidth=1.3;ctx.stroke(); if(frame%25===0&&pkts.length<80) spawnPkt(nodes[i],{x:mouse.x,y:mouse.y,c:'#00ff66'}); }
+    }
+    document.getElementById('h-lk').textContent=lkCount;
+    nodes.forEach(n=>{ ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=n.c;ctx.shadowBlur=8;ctx.shadowColor=n.c;ctx.fill();ctx.shadowBlur=0; n.x+=n.vx;n.y+=n.vy; if(n.x<0||n.x>cv.width)n.vx*=-1; if(n.y<0||n.y>cv.height)n.vy*=-1; });
+    for(let i=pkts.length-1;i>=0;i--){ const p=pkts[i]; p.t+=p.sp; p.x=p.sx+(p.tx-p.sx)*p.t; p.y=p.sy+(p.ty-p.sy)*p.t; ctx.beginPath();ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);ctx.fillStyle=p.c;ctx.shadowBlur=10;ctx.shadowColor=p.c;ctx.fill();ctx.shadowBlur=0; if(p.t>=1){pkts.splice(i,1);addPkt(1);} }
+    if(frame%90===0) document.getElementById('h-ld').textContent=(Math.random()*.5+.2).toFixed(2);
+    requestAnimationFrame(draw);
+  }
+  cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;});
+  cv.addEventListener('mouseleave',()=>{mouse.x=-9e9;mouse.y=-9e9;});
+  cv.addEventListener('touchmove',e=>{const r=cv.getBoundingClientRect();mouse.x=e.touches[0].clientX-r.left;mouse.y=e.touches[0].clientY-r.top;},{passive:true});
+  window.addEventListener('resize',resize);
+  resize();draw();
+})();
+
+// ═══════════════════ TYPEWRITER ═══════════════════
+(function(){
+  const el=document.getElementById('tw2');
+  const ph=['Linux System Administrator','Network Engineer','RHCSA / RHCE Specialist','Ansible Automation Expert','IT Infrastructure Manager','Linux Trainer &amp; Mentor','SELinux Security Specialist','NFS / AutoFS Expert'];
+  let pi=0,ci=0,del=false;
+  const cur='<span class="cur"></span>';
+  function tick(){ const p=ph[pi]; if(!del){ci++;el.innerHTML=p.slice(0,ci)+cur;if(ci===p.length){del=true;setTimeout(tick,2300);return;}setTimeout(tick,68);}else{ci--;el.innerHTML=p.slice(0,ci)+cur;if(ci===0){del=false;pi=(pi+1)%ph.length;setTimeout(tick,420);return;}setTimeout(tick,28);} }
+  setTimeout(tick,900);
+})();
+
+// ═══════════════════ TOPOLOGY CANVAS ═══════════════════
+(function(){
+  const cv=document.getElementById('topo-cv'); if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const COL={router:'#00f0ff',server:'#00ff66',sw:'#ffb000',ws:'#b060ff',fw:'#ff4060'};
+  let nodes=[],links=[],pkts=[],hov=null,drag=null,dragOx=0,dragOy=0,frame=0,tpPkts=0;
+
+  function buildGraph(W,H){
+    const cx=W/2,cy=H/2;
+    nodes=[
+      {id:'fw',  label:'Firewall',    sub:'SELinux·iptables',  type:'fw',     x:cx,       y:H*.1,   r:18,  fixed:false},
+      {id:'isp', label:'Internet',    sub:'WAN uplink',        type:'router', x:cx,       y:H*.24,  r:15,  fixed:false},
+      {id:'r1',  label:'Core-Router', sub:'192.168.0.1',       type:'router', x:cx,       y:H*.4,   r:16,  fixed:false},
+      {id:'sw1', label:'Switch-A',    sub:'VLAN 10·24-port',   type:'sw',     x:cx-W*.24, y:H*.57,  r:14,  fixed:false},
+      {id:'sw2', label:'Switch-B',    sub:'VLAN 20·48-port',   type:'sw',     x:cx+W*.24, y:H*.57,  r:14,  fixed:false},
+      {id:'ap',  label:'Apache',      sub:'HTTP:80/443',       type:'server', x:cx-W*.35, y:H*.75,  r:13,  fixed:false},
+      {id:'smb', label:'Samba',       sub:'SMB:445',           type:'server', x:cx-W*.18, y:H*.75,  r:13,  fixed:false},
+      {id:'nfs', label:'NFS',         sub:'AutoFS:2049',       type:'server', x:cx+W*.18, y:H*.75,  r:13,  fixed:false},
+      {id:'nas', label:'NAS',         sub:'Storage:iSCSI',     type:'server', x:cx+W*.35, y:H*.75,  r:13,  fixed:false},
+      {id:'w1',  label:'WS-01',       sub:'192.168.1.101',     type:'ws',     x:cx-W*.40, y:H*.91,  r:9,   fixed:false},
+      {id:'w2',  label:'WS-02',       sub:'192.168.1.102',     type:'ws',     x:cx-W*.25, y:H*.91,  r:9,   fixed:false},
+      {id:'w3',  label:'WS-03',       sub:'192.168.1.103',     type:'ws',     x:cx-W*.10, y:H*.91,  r:9,   fixed:false},
+      {id:'w4',  label:'WS-04',       sub:'192.168.1.104',     type:'ws',     x:cx+W*.10, y:H*.91,  r:9,   fixed:false},
+      {id:'w5',  label:'WS-05',       sub:'192.168.1.105',     type:'ws',     x:cx+W*.25, y:H*.91,  r:9,   fixed:false},
+      {id:'w6',  label:'WS-06',       sub:'192.168.1.106',     type:'ws',     x:cx+W*.40, y:H*.91,  r:9,   fixed:false},
+    ];
+    links=[
+      ['fw','isp'],['isp','r1'],['r1','sw1'],['r1','sw2'],
+      ['sw1','ap'],['sw1','smb'],['sw1','w1'],['sw1','w2'],['sw1','w3'],
+      ['sw2','nfs'],['sw2','nas'],['sw2','w4'],['sw2','w5'],['sw2','w6'],
+    ];
+    document.getElementById('tp-dev').textContent=nodes.length;
+    document.getElementById('tp-lnk').textContent=links.length;
+  }
+
+  function getNode(id){ return nodes.find(n=>n.id===id); }
+
+  function spawnPkt(aid,bid){ const a=getNode(aid),b=getNode(bid); if(!a||!b)return; pkts.push({x:a.x,y:a.y,tx:b.x,ty:b.y,sx:a.x,sy:a.y,t:0,sp:.016+Math.random()*.012,c:COL[a.type]}); }
+
+  function resize(){ cv.width=cv.offsetWidth;cv.height=cv.offsetHeight;buildGraph(cv.width,cv.height); }
+
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    frame++;
+    // links
+    links.forEach(([ai,bi])=>{
+      const a=getNode(ai),b=getNode(bi); if(!a||!b)return;
+      const isH=(hov&&(hov.id===ai||hov.id===bi));
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=isH?'rgba(0,240,255,0.65)':'rgba(0,240,255,0.14)';ctx.lineWidth=isH?1.6:.9;ctx.stroke();
+    });
+    // auto spawn packets
+    if(frame%55===0&&pkts.length<40){ const lk=links[Math.floor(Math.random()*links.length)]; Math.random()<.5?spawnPkt(lk[0],lk[1]):spawnPkt(lk[1],lk[0]); }
+    // packets
+    for(let i=pkts.length-1;i>=0;i--){ const p=pkts[i]; p.t+=p.sp; p.x=p.sx+(p.tx-p.sx)*p.t; p.y=p.sy+(p.ty-p.sy)*p.t; ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle=p.c;ctx.shadowBlur=9;ctx.shadowColor=p.c;ctx.fill();ctx.shadowBlur=0; if(p.t>=1){pkts.splice(i,1);tpPkts++;addPkt(1);document.getElementById('tp-pk').textContent=tpPkts;} }
+    // nodes
+    nodes.forEach(n=>{
+      const c=COL[n.type],isH=(hov&&hov.id===n.id);
+      if(isH){ctx.beginPath();ctx.arc(n.x,n.y,n.r+9,0,Math.PI*2);ctx.strokeStyle=c+'50';ctx.lineWidth=2;ctx.stroke();}
+      const grd=ctx.createRadialGradient(n.x-n.r*.3,n.y-n.r*.3,0,n.x,n.y,n.r);
+      grd.addColorStop(0,c);grd.addColorStop(1,c+'55');
+      ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=grd;ctx.shadowBlur=isH?22:12;ctx.shadowColor=c;ctx.fill();ctx.shadowBlur=0;
+      ctx.textAlign='center';
+      ctx.font=`bold ${isH?.6:.56}rem JetBrains Mono,monospace`;ctx.fillStyle=isH?'#fff':c;ctx.fillText(n.label,n.x,n.y+n.r+13);
+      ctx.font=`.5rem JetBrains Mono,monospace`;ctx.fillStyle='rgba(180,215,235,.75)';ctx.fillText(n.sub,n.x,n.y+n.r+23);
+    });
+    requestAnimationFrame(draw);
+  }
+
+  function getHov(mx,my){ return nodes.find(n=>Math.sqrt((n.x-mx)**2+(n.y-my)**2)<n.r+12)||null; }
+  cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top; if(drag){drag.x=mx+dragOx;drag.y=my+dragOy;}else{hov=getHov(mx,my);cv.style.cursor=hov?'grab':'default';} });
+  cv.addEventListener('mousedown',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;const n=getHov(mx,my);if(n){drag=n;dragOx=n.x-mx;dragOy=n.y-my;cv.style.cursor='grabbing';}});
+  cv.addEventListener('mouseup',()=>{drag=null;cv.style.cursor=hov?'grab':'default';});
+  cv.addEventListener('mouseleave',()=>{hov=null;drag=null;});
+  window.addEventListener('resize',resize);
+  setTimeout(()=>{resize();draw();},100);
+})();
+
+// ═══════════════════ SKILL BARS ═══════════════════
+(function(){
+  const bars=[{l:'Linux Admin',p:95,c:'#00ff66'},{l:'RHCSA/RHCE',p:92,c:'#00ff66'},{l:'Networking',p:88,c:'#00f0ff'},{l:'SELinux',p:85,c:'#00f0ff'},{l:'Ansible',p:78,c:'#b060ff'},{l:'Apache',p:80,c:'#00ff66'},{l:'Samba/NFS',p:83,c:'#00f0ff'},{l:'Hardware',p:90,c:'#ffb000'},{l:'SSH',p:87,c:'#00f0ff'},{l:'Firewall',p:86,c:'#ff4060'}];
+  const wrap=document.getElementById('sbars'); if(!wrap)return;
+  bars.forEach(b=>{ const row=document.createElement('div');row.className='sbar-row';row.innerHTML=`<span class="sbl">${b.l}</span><div class="sbt"><div class="sbf" data-p="${b.p}" style="background:${b.c}"></div></div><span class="sbp">${b.p}%</span>`;wrap.appendChild(row); });
+  const obs=new IntersectionObserver(ents=>{ents.forEach(e=>{if(e.isIntersecting){wrap.querySelectorAll('.sbf').forEach(f=>{f.style.width=f.dataset.p+'%';});obs.disconnect();}});},{threshold:.3});
+  obs.observe(wrap);
+})();
+
+
+// ═══════════════════ OSI MODEL CANVAS ═══════════════════
+(function(){
+  const cv=document.getElementById('osi-cv'); if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const detail=document.getElementById('osi-detail');
+  let selectedLayer=-1, hovLayer=-1, frame=0;
+  let floatingPkts=[];
+
+  const LAYERS=[
+    {n:7,name:'Application',abbr:'APP',color:'#00f0ff',proto:'HTTP · HTTPS · FTP · SSH · DNS · SMTP · SNMP · NFS · Samba',
+     desc:'Provides network services directly to end-user applications. Vikrant configures Apache (HTTP/HTTPS), OpenSSH, Samba (SMB), and NFS at this layer.',
+     cmds:['curl -I http://192.168.1.42','nmap -p 80,443,22,445 192.168.1.0/24','ss -tlnp | grep :80','systemctl status httpd'],
+     vikrant:'Configures Apache vhosts, Samba shares, NFS exports, SSH daemon settings'},
+    {n:6,name:'Presentation',abbr:'PRE',color:'#00d4e8',proto:'SSL/TLS · SSH Encryption · Base64 · MIME · Compression',
+     desc:'Handles data encryption, encoding, and compression. Vikrant implements TLS certificates for Apache, SSH key-based authentication, and OpenSSL configurations.',
+     cmds:['openssl s_client -connect 192.168.1.42:443','ssh-keygen -t ed25519 -C "vikrant"','certbot --nginx -d domain.com'],
+     vikrant:'Manages TLS/SSL certificates, SSH key pairs, OpenSSL configurations'},
+    {n:5,name:'Session',abbr:'SES',color:'#00b8d0',proto:'SSH Sessions · NFS mounts · SMB sessions · RPC · NetBIOS',
+     desc:'Establishes, manages, and terminates sessions. Vikrant manages SSH sessions, NFS/AutoFS mount sessions, and Samba SMB connections.',
+     cmds:['who -a','ss -s','netstat -an | grep ESTABLISHED','mount | grep nfs'],
+     vikrant:'Manages AutoFS, NFS session persistence, SSH multiplexing, Samba sessions'},
+    {n:4,name:'Transport',abbr:'TRA',color:'#a855f7',proto:'TCP · UDP · Port Management · Firewalld zones · iptables',
+     desc:'End-to-end communication control. Vikrant configures Firewalld zones, iptables/nftables rules, and manages TCP/UDP port policies using SELinux port contexts.',
+     cmds:['firewall-cmd --list-all','iptables -L -n -v','ss -tulpn','semanage port -l | grep http'],
+     vikrant:'Expert in Firewalld zones, iptables/nftables rules, port management, SELinux port contexts'},
+    {n:3,name:'Network',abbr:'NET',color:'#ffb000',proto:'IP · ICMP · Routing · Subnetting · DNS · DHCP',
+     desc:'Logical addressing and routing. Vikrant configures IP addressing, subnetting, static routes, DNS client config, and DHCP. Manages /etc/sysconfig/network-scripts.',
+     cmds:['ip route show','ip addr show','nmcli con show','ping -c4 8.8.8.8','traceroute google.com'],
+     vikrant:'Configures IP addressing, subnets, routing tables, DNS resolution, DHCP leases'},
+    {n:2,name:'Data Link',abbr:'DL',color:'#ff8c00',proto:'Ethernet · MAC · VLANs · Switches · ARP · Bonding',
+     desc:'Node-to-node data transfer. Vikrant handles network interface bonding, VLAN configuration, cable crimping, and IO box patching at the Data Link layer.',
+     cmds:['ip link show','arp -n','ethtool eth0','cat /proc/net/bonding/bond0'],
+     vikrant:'Physical cabling, crimping, IO patching, NIC bonding, VLAN tagging, ARP management'},
+    {n:1,name:'Physical',abbr:'PHY',color:'#ff4060',proto:'Cat5e/Cat6 · RJ45 · Patch panels · NICs · Hubs · Repeaters',
+     desc:'Raw bit transmission. Vikrant performs cable crimping (T568A/B), IO box patching, patch panel management, and NIC installation across organizational deployments.',
+     cmds:['ethtool eth0 | grep Speed','dmesg | grep -i eth','lspci | grep -i net','ip link set eth0 up'],
+     vikrant:'Cat5e/Cat6 crimping (T568A/B), IO patch panels, NIC installation, physical network room management'},
+  ];
+
+  function resize(){ cv.width=cv.offsetWidth; cv.height=cv.offsetHeight||520; }
+
+  function layerRect(i){
+    const W=cv.width, H=cv.height;
+    const layerH=Math.floor((H-24)/LAYERS.length);
+    const y=12+i*layerH;
+    return {x:12,y,w:W-24,h:layerH-3};
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    frame++;
+    const W=cv.width;
+
+    LAYERS.forEach((l,i)=>{
+      const {x,y,w,h}=layerRect(i);
+      const isSel=(i===selectedLayer), isH=(i===hovLayer);
+      const alpha=isSel?1:isH?.8:.55;
+
+      // background fill
+      ctx.beginPath(); ctx.roundRect(x,y,w,h,3);
+      ctx.fillStyle=l.color+(isSel?'22':isH?'18':'10');
+      ctx.fill();
+
+      // left accent bar
+      ctx.beginPath(); ctx.roundRect(x,y,6,h,2);
+      ctx.fillStyle=l.color+(isSel?'ff':isH?'cc':'88');
+      ctx.fill();
+
+      // border
+      ctx.beginPath(); ctx.roundRect(x,y,w,h,3);
+      ctx.strokeStyle=l.color+(isSel?'cc':isH?'88':'33');
+      ctx.lineWidth=isSel?1.5:1;
+      ctx.stroke();
+
+      // glow on selected
+      if(isSel){ ctx.shadowBlur=16; ctx.shadowColor=l.color; ctx.stroke(); ctx.shadowBlur=0; }
+
+      // Layer number circle
+      const cx2=x+22, cy2=y+h/2;
+      ctx.beginPath(); ctx.arc(cx2,cy2,h*.32,0,Math.PI*2);
+      ctx.fillStyle=l.color+(isSel?'33':'18'); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx2,cy2,h*.32,0,Math.PI*2);
+      ctx.strokeStyle=l.color+'66'; ctx.lineWidth=1; ctx.stroke();
+      ctx.font=`bold ${Math.min(18,Math.max(10,h*.35))}px JetBrains Mono,monospace`;
+      ctx.fillStyle=l.color; ctx.textAlign='center';
+      ctx.fillText(l.n,cx2,cy2+h*.12);
+
+      // Layer name
+      ctx.font=`bold ${Math.min(15,Math.max(9,h*.28))}px JetBrains Mono,monospace`;
+      ctx.fillStyle=isSel?'#fff':l.color+'cc';
+      ctx.textAlign='left';
+      ctx.fillText(l.name, x+46, y+h*.44, Math.min(W*.28, 130));
+
+      // Abbr badge
+      ctx.font=`${Math.min(11,Math.max(7,h*.2))}px JetBrains Mono,monospace`;
+      ctx.fillStyle=l.color+'99';
+      ctx.fillText('['+l.abbr+']', x+46, y+h*.7);
+
+      // Protocol tags (truncated)
+      const protoStr=l.proto.length>50?l.proto.slice(0,48)+'…':l.proto;
+      ctx.font=`${Math.min(10,Math.max(7,h*.19))}px JetBrains Mono,monospace`;
+      ctx.fillStyle=isSel?'rgba(200,230,245,1)':'rgba(160,200,220,.85)';
+      ctx.textAlign='left';
+      const px=x+Math.min(W*.36, 200);
+      if(px<W-40){ const maxW=W-px-20; ctx.fillText(protoStr,px,y+h*.55,maxW); }
+
+      // animated data flow dots on right side
+      if(isSel||isH){
+        const dotX=x+w-18;
+        for(let d=0;d<3;d++){
+          const phase=(frame*0.04+d*0.33)%1;
+          const dotY=y+h*phase;
+          if(dotY>y&&dotY<y+h){
+            ctx.beginPath(); ctx.arc(dotX,dotY,2,0,Math.PI*2);
+            ctx.fillStyle=l.color; ctx.shadowBlur=6; ctx.shadowColor=l.color;
+            ctx.fill(); ctx.shadowBlur=0;
+          }
+        }
+      }
+    });
+
+    // floating mini packets between layers
+    if(frame%30===0&&floatingPkts.length<20){
+      const li=Math.floor(Math.random()*LAYERS.length);
+      const lj=(li+1)%LAYERS.length;
+      const ra=layerRect(li), rb=layerRect(lj);
+      floatingPkts.push({x:ra.x+ra.w*.5+Math.random()*ra.w*.2,y:ra.y+ra.h*.5,ty:rb.y+rb.h*.5,t:0,sp:.025+Math.random()*.02,c:LAYERS[li].color});
+    }
+    for(let i=floatingPkts.length-1;i>=0;i--){
+      const p=floatingPkts[i];
+      p.t+=p.sp; p.y=p.y+(p.ty-p.y)*p.sp;
+      ctx.beginPath(); ctx.arc(p.x,p.y,2.5,0,Math.PI*2);
+      ctx.fillStyle=p.c; ctx.shadowBlur=8; ctx.shadowColor=p.c;
+      ctx.fill(); ctx.shadowBlur=0;
+      if(p.t>=1) floatingPkts.splice(i,1);
+    }
+
+    // connection lines between layer rects (left side)
+    for(let i=0;i<LAYERS.length-1;i++){
+      const ra=layerRect(i), rb=layerRect(i+1);
+      ctx.beginPath();
+      ctx.moveTo(ra.x+13,ra.y+ra.h);
+      ctx.lineTo(rb.x+13,rb.y);
+      ctx.strokeStyle='rgba(0,240,255,0.12)'; ctx.lineWidth=1; ctx.stroke();
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  function getLayerAt(mx,my){
+    for(let i=0;i<LAYERS.length;i++){
+      const {x,y,w,h}=layerRect(i);
+      if(mx>=x&&mx<=x+w&&my>=y&&my<=y+h) return i;
+    }
+    return -1;
+  }
+
+  function showDetail(i){
+    const l=LAYERS[i];
+    detail.innerHTML=`
+      <div style="margin-bottom:.8rem">
+        <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.4rem">
+          <div style="width:10px;height:10px;border-radius:50%;background:${l.color};box-shadow:0 0 8px ${l.color}"></div>
+          <span style="color:${l.color};font-size:.75rem;font-weight:700">Layer ${l.n} — ${l.name}</span>
+        </div>
+        <div style="color:#b0cedd;font-size:.6rem;margin-bottom:.6rem;line-height:1.8">${l.desc}</div>
+        <div style="color:var(--a);font-size:.58rem;margin-bottom:.3rem;font-weight:600">PROTOCOLS / TECH:</div>
+        <div style="font-size:.58rem;color:#c0d8e8;margin-bottom:.7rem">${l.proto}</div>
+        <div style="color:var(--g);font-size:.58rem;margin-bottom:.3rem;font-weight:600"><i class="fa fa-terminal" style="margin-right:.3rem"></i>VIKRANT'S EXPERTISE:</div>
+        <div style="font-size:.58rem;color:var(--g);margin-bottom:.7rem;line-height:1.8">${l.vikrant}</div>
+        <div style="color:var(--c);font-size:.58rem;margin-bottom:.3rem;font-weight:600">KEY COMMANDS:</div>
+        <div style="font-size:.58rem;font-family:var(--font)">${l.cmds.map(c=>`<div style="color:#7af;padding:.1rem 0;border-bottom:1px solid rgba(0,240,255,.06)">$ ${c}</div>`).join('')}</div>
+      </div>`;
+  }
+
+  cv.addEventListener('mousemove',e=>{
+    const r=cv.getBoundingClientRect();
+    hovLayer=getLayerAt(e.clientX-r.left,e.clientY-r.top);
+    cv.style.cursor=hovLayer>=0?'pointer':'default';
+  });
+  cv.addEventListener('mouseleave',()=>hovLayer=-1);
+  cv.addEventListener('click',e=>{
+    const r=cv.getBoundingClientRect();
+    const i=getLayerAt(e.clientX-r.left,e.clientY-r.top);
+    if(i>=0){ selectedLayer=i; showDetail(i); }
+  });
+
+  window.addEventListener('resize',resize);
+  resize(); draw();
+  // auto-select layer 3 on load
+  setTimeout(()=>{ selectedLayer=3; showDetail(3); },600);
+})();
+
+// ═══════════════════ OSI PROTOCOL GRID ═══════════════════
+(function(){
+  const grid=document.getElementById('osi-proto-grid'); if(!grid)return;
+  const items=[
+    {layer:'L7 Application',color:'#00f0ff',items:['Apache HTTP/S','OpenSSH Server','Samba (SMB)','NFS Exports','DNS Resolution','SMTP config']},
+    {layer:'L6 Presentation',color:'#00d4e8',items:['TLS/SSL (OpenSSL)','SSH Encryption','Certificate mgmt','Certbot/ACME','Base64 encoding']},
+    {layer:'L5 Session',color:'#00b8d0',items:['SSH Session mgmt','AutoFS mount sessions','Samba sessions','RPC portmapper','NFS session persist']},
+    {layer:'L4 Transport',color:'#a855f7',items:['Firewalld zones','iptables/nftables','TCP port policies','UDP flow control','SELinux port ctx']},
+    {layer:'L3 Network',color:'#ffb000',items:['IP addressing','Subnetting/CIDR','Static routing','nmcli config','DNS client','DHCP leases']},
+    {layer:'L2 Data Link',color:'#ff8c00',items:['NIC bonding','VLAN tagging','ARP management','Bridge config','MAC filtering']},
+    {layer:'L1 Physical',color:'#ff4060',items:['Cat5e/Cat6 crimping','T568A/T568B','IO box patching','Patch panels','NIC installation','Network room mgmt']},
+  ];
+  items.forEach(g=>{
+    const div=document.createElement('div');
+    div.style.cssText='background:var(--card);border:1px solid var(--border);padding:.8rem;border-radius:2px;border-left:3px solid '+g.color;
+    div.innerHTML=`<div style="color:${g.color};font-size:.62rem;font-weight:700;margin-bottom:.5rem">${g.layer}</div>`+
+      g.items.map(it=>`<div style="font-size:.6rem;color:#c2d8e8;padding:.08rem 0;display:flex;align-items:center;gap:.4rem"><span style="color:${g.color};font-size:.5rem">▸</span>${it}</div>`).join('');
+    grid.appendChild(div);
+  });
+})();
+
+// ═══════════════════ ENCAPSULATION CANVAS ═══════════════════
+(function(){
+  const cv=document.getElementById('encap-cv'); if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const COLS=['#00f0ff','#00d4e8','#00b8d0','#a855f7','#ffb000','#ff8c00','#ff4060'];
+  const LABELS=['APP','PRE','SES','TRA','NET','DL','PHY'];
+  let pktX=-1, pktDir=1, frame=0;
+
+  function resize(){ cv.width=cv.offsetWidth; cv.height=cv.offsetHeight||90; }
+
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    frame++;
+    const W=cv.width, H=cv.height;
+    const boxW=(W-60)/7, boxH=H-20;
+    const startX=30;
+
+    // boxes
+    COLS.forEach((c,i)=>{
+      const x=startX+i*boxW;
+      ctx.beginPath(); ctx.roundRect(x,10,boxW-4,boxH,2);
+      ctx.fillStyle=c+'12'; ctx.fill();
+      ctx.strokeStyle=c+'40'; ctx.lineWidth=1; ctx.stroke();
+      ctx.font=`bold .5rem JetBrains Mono,monospace`;
+      ctx.fillStyle=c+'cc'; ctx.textAlign='center';
+      ctx.fillText(LABELS[i],x+boxW/2-2,10+boxH/2+4);
+    });
+
+    // animate packet
+    if(pktX<0) pktX=startX;
+    pktX+=pktDir*1.8;
+    if(pktX>startX+7*boxW) pktDir=-1;
+    if(pktX<startX) pktDir=1;
+
+    // determine which layer
+    const layerIdx=Math.min(6,Math.floor((pktX-startX)/boxW));
+    const c=COLS[Math.max(0,layerIdx)];
+
+    // packet glow
+    ctx.beginPath(); ctx.arc(pktX, 10+boxH/2, 9, 0, Math.PI*2);
+    ctx.fillStyle=c+'30'; ctx.fill();
+    ctx.beginPath(); ctx.arc(pktX, 10+boxH/2, 6, 0, Math.PI*2);
+    ctx.fillStyle=c; ctx.shadowBlur=12; ctx.shadowColor=c;
+    ctx.fill(); ctx.shadowBlur=0;
+
+    // trail
+    for(let t=1;t<=6;t++){
+      const tx=pktX-pktDir*t*4;
+      ctx.beginPath(); ctx.arc(tx, 10+boxH/2, 6*(1-t/7), 0, Math.PI*2);
+      ctx.fillStyle=c+Math.floor((1-t/7)*80).toString(16).padStart(2,'0');
+      ctx.fill();
+    }
+
+    // label above
+    ctx.font=`.55rem JetBrains Mono,monospace`;
+    ctx.fillStyle=c; ctx.textAlign='center';
+    ctx.fillText(pktDir>0?'ENCAPSULATING ↓':'DECAPSULATING ↑', pktX, 8);
+
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize);
+  resize(); draw();
+})();
+
+
+// ═══════════════════ LINUX STATS ROW ═══════════════════
+(function(){
+  const row=document.getElementById('linux-stats-row'); if(!row)return;
+  const stats=[
+    {n:'5+',l:'Years Linux',c:'#00ff66'},{n:'RHCSA',l:'Certified',c:'#00f0ff'},
+    {n:'RHCE',l:'Certified',c:'#00f0ff'},{n:'70+',l:'Systems',c:'#ffb000'},
+    {n:'2.16',l:'Ansible ver',c:'#b060ff'},{n:'99.9%',l:'Uptime',c:'#00ff66'},
+    {n:'7',l:'OSI Layers',c:'#ff4060'},{n:'10+',l:'Tabs Below',c:'#a0c0e0'}
+  ];
+  row.style.gridTemplateColumns='repeat(8,1fr)';
+  stats.forEach(s=>{
+    const d=document.createElement('div');
+    d.style.cssText=`background:var(--card);border:1px solid var(--border);border-top:2px solid ${s.c};padding:.75rem .5rem;text-align:center`;
+    d.innerHTML=`<span style="font-size:1rem;font-weight:700;color:${s.c};display:block">${s.n}</span><span style="font-size:.5rem;color:#90bece;text-transform:uppercase;letter-spacing:.08em">${s.l}</span>`;
+    row.appendChild(d);
+  });
+})();
+
+// ═══════════════════ LINUX TABS ═══════════════════
+(function(){
+  const tabBar=document.getElementById('lx-tabs');
+  const content=document.getElementById('lx-content');
+  if(!tabBar||!content)return;
+
+  const TABS=[
+    // ── TAB 1: Hard & Soft Links ──────────────────────────────────
+    {label:'Hard & Soft Links', icon:'fa-link', content:[
+      {cmd:'ln /etc/hosts /tmp/hosts_hard',          desc:'Create HARD link — same inode, no path dependency, survives source deletion'},
+      {cmd:'ln -s /etc/hosts /tmp/hosts_soft',       desc:'Create SOFT (symbolic) link — pointer to path, breaks if source deleted'},
+      {cmd:'ls -li /etc/hosts /tmp/hosts_hard',      desc:'Verify hard link: same inode number, link count increments to 2'},
+      {cmd:'ls -la /tmp/hosts_soft',                 desc:'Verify soft link: shows arrow "→ /etc/hosts", size = path length'},
+      {cmd:'stat /etc/hosts',                        desc:'Show inode, permissions, link count, timestamps for a file'},
+      {cmd:'find / -inum 123456 2>/dev/null',        desc:'Find ALL hard links sharing the same inode number'},
+      {cmd:'find /home -type l -ls',                 desc:'List all symbolic links under /home with targets'},
+      {cmd:'readlink -f /tmp/hosts_soft',            desc:'Resolve full absolute path of a symlink (follow chain)'},
+      {cmd:'unlink /tmp/hosts_soft',                 desc:'Remove a symbolic link without deleting target'},
+      {cmd:'ln -sfn /data/v2 /opt/current',          desc:'Update symlink atomically (used in deployments)'},
+    ], note:'Hard links share the same inode — deleting original keeps data alive. Soft links are path pointers — they break if the target moves. Hard links cannot span filesystems or point to directories.'},
+
+    // ── TAB 2: Storage Management ────────────────────────────────
+    {label:'Storage & LVM', icon:'fa-hard-drive', content:[
+      {cmd:'lsblk -f',                               desc:'List all block devices with filesystem type and mount points'},
+      {cmd:'fdisk /dev/sdb',                         desc:'Partition a new disk interactively (MBR — up to 4 primary)'},
+      {cmd:'gdisk /dev/sdb',                         desc:'Partition disk using GPT (supports >2TB, more partitions)'},
+      {cmd:'pvcreate /dev/sdb1 /dev/sdc1',           desc:'Initialize partitions as LVM Physical Volumes'},
+      {cmd:'vgcreate vg_data /dev/sdb1 /dev/sdc1',  desc:'Create Volume Group spanning two PVs'},
+      {cmd:'lvcreate -L 50G -n lv_web vg_data',     desc:'Create 50G Logical Volume named lv_web'},
+      {cmd:'lvcreate -l 100%FREE -n lv_logs vg_data',desc:'Use ALL remaining VG space for lv_logs'},
+      {cmd:'mkfs.xfs /dev/vg_data/lv_web',           desc:'Format LV with XFS (default RHEL filesystem)'},
+      {cmd:'mkfs.ext4 /dev/vg_data/lv_logs',         desc:'Format LV with ext4'},
+      {cmd:'echo "/dev/vg_data/lv_web /var/www xfs defaults 0 0" >> /etc/fstab', desc:'Persist mount across reboots'},
+      {cmd:'mount -a && df -hT',                     desc:'Mount all fstab entries and verify with disk-free'},
+      {cmd:'lvextend -L +20G /dev/vg_data/lv_web',  desc:'Extend LV size by 20G (offline or online)'},
+      {cmd:'xfs_growfs /var/www',                    desc:'Grow XFS filesystem to fill expanded LV (online, no unmount)'},
+      {cmd:'resize2fs /dev/vg_data/lv_logs',         desc:'Grow ext4 filesystem after lvextend (online)'},
+      {cmd:'vgextend vg_data /dev/sdd1',             desc:'Add new PV to existing VG to increase capacity'},
+      {cmd:'pvmove /dev/sdb1 && vgreduce vg_data /dev/sdb1', desc:'Migrate data off PV then remove it from VG'},
+      {cmd:'lvdisplay | grep -E "LV Name|LV Size|LV Path"',  desc:'Show all LV names, sizes and device paths'},
+      {cmd:'vgs && pvs',                             desc:'Quick summary of all VGs and PVs'},
+    ], note:'LVM layers: PV (physical disk/partition) → VG (pool) → LV (usable volume). XFS can only grow online; ext4 can shrink offline. Always extend LV first, then grow filesystem.'},
+
+    // ── TAB 3: File Permissions ──────────────────────────────────
+    {label:'File Permissions', icon:'fa-lock', content:[
+      {cmd:'ls -la /var/www/html/',                  desc:'Show long listing: permissions, owner, group, size, date'},
+      {cmd:'chmod 755 /var/www/html/index.html',     desc:'rwxr-xr-x — owner full, group+others read+execute'},
+      {cmd:'chmod u+x,g-w,o= script.sh',            desc:'Symbolic mode: add exec for user, remove write for group, clear others'},
+      {cmd:'chmod -R 644 /var/www/html/',            desc:'Recursively set 644 on all files under webroot'},
+      {cmd:'chown vikrant:developers /opt/project',  desc:'Change owner to vikrant, group to developers'},
+      {cmd:'chown -R apache:apache /var/www/html',   desc:'Recursively set apache ownership for web content'},
+      {cmd:'chmod 4755 /usr/bin/passwd',             desc:'SetUID (4xxx) — runs as file owner regardless of caller'},
+      {cmd:'chmod 2770 /srv/shared/',                desc:'SetGID (2xxx) — new files inherit parent directory group'},
+      {cmd:'chmod 1777 /tmp',                        desc:'Sticky bit (1xxx) — only owner can delete own files (like /tmp)'},
+      {cmd:'getfacl /opt/project',                   desc:'Show Access Control List (ACL) — extended permissions'},
+      {cmd:'setfacl -m u:developer:rwx /opt/project',desc:'Grant developer user rwx via ACL (beyond owner/group/other)'},
+      {cmd:'setfacl -m g:devteam:r-x /opt/project', desc:'Grant devteam group read+execute via ACL'},
+      {cmd:'setfacl -d -m u:ci:rw /opt/builds',     desc:'Set DEFAULT ACL — all new files inherit this permission'},
+      {cmd:'setfacl -R -m u:admin:rwx /data/',       desc:'Apply ACL recursively to entire directory tree'},
+      {cmd:'setfacl -x u:developer /opt/project',    desc:'Remove specific ACL entry for a user'},
+      {cmd:'umask 027',                              desc:'Set default permissions mask (files=640, dirs=750)'},
+      {cmd:'stat -c "%a %n" /etc/ssh/sshd_config',  desc:'Show octal permissions of a file'},
+    ], note:'Permission bits: r=4 w=2 x=1. Special bits: SUID=4000 SGID=2000 Sticky=1000. ACLs extend beyond the standard 3-entity (owner/group/other) model — required for RHCSA exam.'},
+
+    // ── TAB 4: Linux Networking ──────────────────────────────────
+    {label:'Linux Networking', icon:'fa-network-wired', content:[
+      {cmd:'ip addr show',                           desc:'Show all network interfaces with IP addresses (replaces ifconfig)'},
+      {cmd:'ip addr add 192.168.1.100/24 dev eth0', desc:'Assign IP address to interface (temporary, lost on reboot)'},
+      {cmd:'ip link set eth0 up',                   desc:'Bring network interface up'},
+      {cmd:'ip route show',                          desc:'Display kernel routing table'},
+      {cmd:'ip route add default via 192.168.1.1',  desc:'Set default gateway'},
+      {cmd:'ip route add 10.0.0.0/8 via 192.168.1.254 dev eth0', desc:'Add static route for 10.x.x.x via specific gateway'},
+      {cmd:'nmcli con add type ethernet ifname eth0 con-name eth0-static ip4 192.168.1.42/24 gw4 192.168.1.1', desc:'Create persistent static IP connection with NetworkManager'},
+      {cmd:'nmcli con mod eth0-static ipv4.dns "8.8.8.8 8.8.4.4"', desc:'Set DNS servers on connection'},
+      {cmd:'nmcli con up eth0-static',              desc:'Activate the connection (applies immediately + persists)'},
+      {cmd:'nmtui',                                  desc:'Text-based NetworkManager UI — configure IPs, DNS, hostname'},
+      {cmd:'hostnamectl set-hostname vikrant-node01',desc:'Permanently set system hostname (updates /etc/hostname)'},
+      {cmd:'cat /etc/resolv.conf',                  desc:'View current DNS resolver config'},
+      {cmd:'ss -tulpn',                              desc:'Show all listening TCP/UDP ports with PIDs (replaces netstat)'},
+      {cmd:'ss -s',                                  desc:'Socket statistics summary — established, time-wait, closed'},
+      {cmd:'ping -c4 -I eth0 8.8.8.8',             desc:'Ping via specific interface, 4 packets'},
+      {cmd:'traceroute -n 8.8.8.8',                 desc:'Trace network path to destination (numeric, no DNS)'},
+      {cmd:'dig google.com A',                       desc:'DNS query for A record (IP address)'},
+      {cmd:'nslookup -type=MX gmail.com',           desc:'Query MX records (mail server)'},
+      {cmd:'tcpdump -i eth0 port 80 -w capture.pcap', desc:'Capture HTTP traffic on eth0 to file'},
+      {cmd:'tcpdump -i any icmp',                   desc:'Watch all ICMP (ping) packets in real time'},
+    ], note:'nmcli/nmtui are the RHEL 9 standard — avoid editing ifcfg files directly. ss replaces netstat. Use ip instead of ifconfig/route for modern RHEL administration.'},
+
+    // ── TAB 5: Network Teaming ───────────────────────────────────
+    {label:'Network Teaming', icon:'fa-circle-nodes', content:[
+      {cmd:'nmcli con add type team con-name team0 ifname team0 config \'{"runner":{"name":"activebackup"}}\'', desc:'Create team master interface with Active-Backup runner (failover)'},
+      {cmd:'nmcli con add type team con-name team0 ifname team0 config \'{"runner":{"name":"loadbalance"}}\'', desc:'Create team with Load-Balance runner (round-robin across ports)'},
+      {cmd:'nmcli con add type team con-name team0 ifname team0 config \'{"runner":{"name":"lacp"}}\'', desc:'Create team with LACP runner (802.3ad — requires switch support)'},
+      {cmd:'nmcli con add type team-slave con-name team0-p1 ifname eth0 master team0', desc:'Add eth0 as first team port (slave)'},
+      {cmd:'nmcli con add type team-slave con-name team0-p2 ifname eth1 master team0', desc:'Add eth1 as second team port (slave)'},
+      {cmd:'nmcli con mod team0 ipv4.addresses "192.168.1.50/24" ipv4.gateway "192.168.1.1" ipv4.method manual', desc:'Assign static IP to team interface'},
+      {cmd:'nmcli con up team0 && nmcli con up team0-p1 && nmcli con up team0-p2', desc:'Bring up team and both ports'},
+      {cmd:'teamdctl team0 state',                  desc:'Show team state — active port, link status, runner info'},
+      {cmd:'teamdctl team0 config dump',             desc:'Dump full team JSON configuration'},
+      {cmd:'teamnl team0 options',                   desc:'Show team netlink options'},
+      {cmd:'ip link show team0',                     desc:'Verify team interface is UP and RUNNING'},
+      {cmd:'nmcli con add type bond con-name bond0 ifname bond0 bond.options "mode=active-backup,miimon=100"', desc:'Alternative: create Bond (older method) with active-backup mode'},
+      {cmd:'nmcli con add type bond-slave ifname eth0 master bond0', desc:'Add port to bond interface'},
+      {cmd:'cat /proc/net/bonding/bond0',            desc:'View bond status and active slave details'},
+      {cmd:'echo "+eth1" > /sys/class/net/bond0/bonding/slaves', desc:'Manually add slave to existing bond (sysfs)'},
+    ], note:'Team vs Bond: Teaming is the modern RHEL approach (userspace daemon teamd). Runners: activebackup=failover, roundrobin=simple LB, loadbalance=hash-based LB, lacp=802.3ad, broadcast=all ports. LACP requires switch-side configuration.'},
+
+    // ── TAB 6: SELinux ───────────────────────────────────────────
+    {label:'SELinux', icon:'fa-shield-halved', content:[
+      {cmd:'getenforce',                             desc:'Show current mode: Enforcing / Permissive / Disabled'},
+      {cmd:'setenforce 0',                           desc:'Temporarily set Permissive (logging only, not blocking)'},
+      {cmd:'sed -i "s/SELINUX=permissive/SELINUX=enforcing/" /etc/selinux/config', desc:'Permanently set Enforcing (requires reboot)'},
+      {cmd:'ls -Z /var/www/html/',                  desc:'Show SELinux security context of files (user:role:type:level)'},
+      {cmd:'ps -eZ | grep httpd',                   desc:'Show process security context (httpd_t domain)'},
+      {cmd:'chcon -t httpd_sys_content_t /custom/web/', desc:'Temporarily change file context (lost on relabel)'},
+      {cmd:'semanage fcontext -a -t httpd_sys_content_t "/custom/web(/.*)?"', desc:'Add PERMANENT context rule (survives restorecon)'},
+      {cmd:'restorecon -RFv /custom/web/',           desc:'Apply policy-defined context to all files (-F forces, -v verbose)'},
+      {cmd:'semanage port -a -t http_port_t -p tcp 8080', desc:'Allow Apache to bind to non-standard port 8080'},
+      {cmd:'semanage port -l | grep http',           desc:'List all ports allowed for httpd'},
+      {cmd:'getsebool -a | grep httpd',              desc:'Show all httpd SELinux booleans and their state'},
+      {cmd:'setsebool -P httpd_can_network_connect on', desc:'Allow httpd to make outbound network connections (e.g. proxy)'},
+      {cmd:'setsebool -P httpd_enable_homedirs on', desc:'Allow httpd to serve ~/public_html content'},
+      {cmd:'ausearch -m avc -ts recent',             desc:'Show recent AVC (access vector cache) denial messages'},
+      {cmd:'ausearch -c httpd --raw | audit2allow -M mymod', desc:'Generate policy module from denials for httpd'},
+      {cmd:'semodule -i mymod.pp',                  desc:'Install custom compiled policy module'},
+      {cmd:'semodule -l | grep mymod',              desc:'Verify custom module is loaded'},
+    ], note:'Context format: user:role:type:level. The "type" field (ending in _t) is most important. Always use semanage+restorecon for permanent changes — chcon alone is lost on relabel or reboot.'},
+
+    // ── TAB 7: Firewalld ─────────────────────────────────────────
+    {label:'Firewalld', icon:'fa-fire', content:[
+      {cmd:'firewall-cmd --get-active-zones',        desc:'Show which zone each interface belongs to'},
+      {cmd:'firewall-cmd --list-all --zone=public',  desc:'Full config for public zone: services, ports, rich rules'},
+      {cmd:'firewall-cmd --zone=public --add-service=http --permanent', desc:'Allow HTTP service permanently'},
+      {cmd:'firewall-cmd --zone=public --add-port=8080/tcp --permanent', desc:'Open custom TCP port 8080 permanently'},
+      {cmd:'firewall-cmd --zone=internal --add-source=192.168.1.0/24 --permanent', desc:'Assign entire subnet to internal zone'},
+      {cmd:'firewall-cmd --zone=public --change-interface=eth0 --permanent', desc:'Reassign interface to different zone'},
+      {cmd:'firewall-cmd --add-rich-rule=\'rule family=ipv4 source address=10.0.0.5 drop\' --permanent', desc:'Drop all traffic from specific IP (silently)'},
+      {cmd:'firewall-cmd --add-rich-rule=\'rule family=ipv4 source address=203.0.113.0/24 reject\' --permanent', desc:'Reject subnet with ICMP unreachable response'},
+      {cmd:'firewall-cmd --add-rich-rule=\'rule service name=ssh log prefix="SSH-ATTEMPT " level="warning" accept\' --permanent', desc:'Accept SSH but LOG each connection attempt'},
+      {cmd:'firewall-cmd --add-masquerade --permanent', desc:'Enable NAT masquerading (for router/gateway setups)'},
+      {cmd:'firewall-cmd --add-forward-port=port=80:proto=tcp:toport=8080 --permanent', desc:'Port-forward external :80 to local :8080'},
+      {cmd:'firewall-cmd --reload',                  desc:'Apply all permanent rules without dropping existing connections'},
+      {cmd:'firewall-cmd --runtime-to-permanent',    desc:'Promote all current runtime rules to permanent'},
+      {cmd:'firewall-cmd --new-zone=dmz-custom --permanent && firewall-cmd --reload', desc:'Create custom zone named dmz-custom'},
+      {cmd:'iptables -L -n -v --line-numbers',       desc:'View raw iptables rules (firewalld backend)'},
+      {cmd:'nft list ruleset',                       desc:'View nftables ruleset (modern backend on RHEL 9)'},
+    ], note:'Always use --permanent + --reload OR omit --permanent for runtime-only (testing). Never edit iptables directly when firewalld is running. Zones: drop < block < public < external < dmz < work < home < internal < trusted.'},
+
+    // ── TAB 8: Ansible ───────────────────────────────────────────
+    {label:'Ansible', icon:'fa-robot', content:[
+      {cmd:'ansible all -i inventory -m ping',       desc:'Test connectivity to all hosts in inventory'},
+      {cmd:'ansible webservers -m dnf -a "name=httpd state=present" -b', desc:'Install httpd on webservers group (become=sudo)'},
+      {cmd:'ansible all -m copy -a "src=/etc/hosts dest=/tmp/hosts mode=644"', desc:'Copy file to all hosts'},
+      {cmd:'ansible all -m service -a "name=httpd state=started enabled=yes" -b', desc:'Start and enable httpd service'},
+      {cmd:'ansible all -m user -a "name=vikrant state=present groups=wheel shell=/bin/bash"', desc:'Create user vikrant with sudo group'},
+      {cmd:'ansible all -m shell -a "df -h | grep /dev/sd"', desc:'Run shell command on all hosts, grep disk info'},
+      {cmd:'ansible-playbook site.yml -i inventory --check', desc:'Dry run — show what would change without applying'},
+      {cmd:'ansible-playbook site.yml --tags "firewall,selinux"', desc:'Run only tasks tagged firewall or selinux'},
+      {cmd:'ansible-playbook site.yml --skip-tags "reboot"', desc:'Skip tasks tagged as reboot'},
+      {cmd:'ansible-playbook site.yml --limit "webservers:!web03"', desc:'Run on webservers group except web03'},
+      {cmd:'ansible-playbook site.yml -e "env=prod version=2.1"', desc:'Pass extra variables at runtime'},
+      {cmd:'ansible-vault encrypt group_vars/all/secrets.yml', desc:'Encrypt secrets file with vault password'},
+      {cmd:'ansible-vault decrypt group_vars/all/secrets.yml', desc:'Decrypt vault-encrypted file'},
+      {cmd:'ansible-vault rekey group_vars/all/secrets.yml', desc:'Change vault password on encrypted file'},
+      {cmd:'ansible-playbook site.yml --ask-vault-pass', desc:'Run playbook prompting for vault password'},
+      {cmd:'ansible-galaxy role init myrole',        desc:'Create role scaffold: tasks, handlers, vars, templates, meta'},
+      {cmd:'ansible-galaxy install -r requirements.yml', desc:'Install roles from requirements file'},
+      {cmd:'ansible all -m setup -a "filter=ansible_*network*"', desc:'Gather only network-related facts from all hosts'},
+      {cmd:'ansible-doc -l | grep yum',              desc:'List available modules matching keyword'},
+    ], note:'Ansible is agentless — uses SSH. Inventory can be static (hosts file) or dynamic (scripts/plugins). Playbooks are YAML. Roles organize tasks/handlers/vars/templates for reusability.'},
+
+    // ── TAB 9: NFS / AutoFS ─────────────────────────────────────
+    {label:'NFS / AutoFS', icon:'fa-folder-open', content:[
+      {cmd:'dnf install -y nfs-utils',               desc:'Install NFS utilities (server and client tools)'},
+      {cmd:'systemctl enable --now nfs-server',      desc:'Enable and start NFS server service'},
+      {cmd:'echo "/srv/nfs/data 192.168.1.0/24(rw,sync,no_root_squash)" >> /etc/exports', desc:'Export /srv/nfs/data to entire subnet with read-write'},
+      {cmd:'echo "/srv/nfs/public *(ro,sync,no_subtree_check)" >> /etc/exports', desc:'Export read-only share to all clients'},
+      {cmd:'exportfs -arv',                          desc:'Re-read /etc/exports and re-export all shares verbosely'},
+      {cmd:'exportfs -s',                            desc:'Show all currently exported filesystems with options'},
+      {cmd:'showmount -e 192.168.1.10',              desc:'List all NFS exports from remote server'},
+      {cmd:'mount -t nfs 192.168.1.10:/srv/nfs/data /mnt/nfs', desc:'Manually mount NFS share'},
+      {cmd:'mount -t nfs4 -o rw,hard,intr 192.168.1.10:/data /mnt/data', desc:'NFSv4 mount with hard mount and interrupt options'},
+      {cmd:'dnf install -y autofs',                  desc:'Install AutoFS daemon for on-demand automounting'},
+      {cmd:'systemctl enable --now autofs',           desc:'Enable and start AutoFS'},
+      {cmd:'echo "/mnt/auto /etc/auto.nfs" >> /etc/auto.master', desc:'Register auto.nfs map file in master config'},
+      {cmd:'echo "data -rw,sync 192.168.1.10:/srv/nfs/data" >> /etc/auto.nfs', desc:'AutoFS map entry: access /mnt/auto/data to trigger mount'},
+      {cmd:'systemctl reload autofs',                desc:'Reload AutoFS to pick up config changes'},
+      {cmd:'ls /mnt/auto/data',                      desc:'Accessing path triggers auto-mount (check: mount | grep auto)'},
+      {cmd:'automount -m',                           desc:'Show all active AutoFS mounts and maps'},
+      {cmd:'firewall-cmd --add-service=nfs --permanent && firewall-cmd --add-service=rpc-bind --permanent', desc:'Open firewall for NFS and rpcbind services'},
+    ], note:'NFS exports options: rw/ro, sync/async, no_root_squash (root keeps privileges), no_subtree_check (faster, less secure). AutoFS mounts on access, unmounts after timeout (default 300s). NFSv4 uses single TCP port 2049.'},
+
+    // ── TAB 10: SSH Hardening ────────────────────────────────────
+    {label:'SSH Hardening', icon:'fa-key', content:[
+      {cmd:'ssh-keygen -t ed25519 -C "vikrant@rhel9" -f ~/.ssh/id_ed25519', desc:'Generate modern Ed25519 key pair (preferred over RSA)'},
+      {cmd:'ssh-copy-id -i ~/.ssh/id_ed25519.pub vikrant@192.168.1.10', desc:'Copy public key to remote authorized_keys'},
+      {cmd:'ssh -i ~/.ssh/id_ed25519 vikrant@192.168.1.10', desc:'Connect using specific private key'},
+      {cmd:'chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys', desc:'Correct permissions (SSH refuses loose permissions)'},
+      {cmd:'sed -i "s/#PermitRootLogin yes/PermitRootLogin no/" /etc/ssh/sshd_config', desc:'Disable direct root SSH login'},
+      {cmd:'sed -i "s/#PasswordAuthentication yes/PasswordAuthentication no/" /etc/ssh/sshd_config', desc:'Disable password auth — keys only'},
+      {cmd:'echo "AllowUsers vikrant admin" >> /etc/ssh/sshd_config', desc:'Whitelist only specific users for SSH'},
+      {cmd:'echo "AllowGroups sshusers" >> /etc/ssh/sshd_config', desc:'Allow only members of sshusers group'},
+      {cmd:'echo "Port 2222" >> /etc/ssh/sshd_config', desc:'Change SSH port (update firewall + SELinux port context)'},
+      {cmd:'semanage port -a -t ssh_port_t -p tcp 2222', desc:'Tell SELinux that port 2222 is valid for SSH'},
+      {cmd:'firewall-cmd --add-port=2222/tcp --permanent && firewall-cmd --remove-service=ssh --permanent', desc:'Open new SSH port and close default 22'},
+      {cmd:'echo "ClientAliveInterval 300\nClientAliveCountMax 2" >> /etc/ssh/sshd_config', desc:'Disconnect idle sessions after 10 minutes'},
+      {cmd:'echo "MaxAuthTries 3" >> /etc/ssh/sshd_config', desc:'Lock out after 3 failed authentication attempts'},
+      {cmd:'ssh -L 8080:internal-server:80 vikrant@jumphost', desc:'Local port forward: localhost:8080 → internal-server:80 via jumphost'},
+      {cmd:'ssh -R 9090:localhost:80 vikrant@public-server', desc:'Remote port forward: expose local :80 as public-server:9090'},
+      {cmd:'ssh -D 1080 vikrant@server',             desc:'Dynamic SOCKS proxy tunnel through SSH'},
+      {cmd:'systemctl reload sshd',                  desc:'Apply sshd_config changes without dropping sessions'},
+    ], note:'Ed25519 keys are shorter, faster, and more secure than RSA-2048. Always test sshd config with "sshd -t" before reloading. Keep a second SSH session open when hardening to avoid lockout.'},
+
+    // ── TAB 11: Apache / Samba ───────────────────────────────────
+    {label:'Apache / Samba', icon:'fa-server', content:[
+      {cmd:'dnf install -y httpd mod_ssl',           desc:'Install Apache web server with SSL module'},
+      {cmd:'systemctl enable --now httpd',            desc:'Start Apache and enable on boot'},
+      {cmd:'apachectl configtest',                   desc:'Validate all Apache config files — check for syntax errors'},
+      {cmd:'cat /etc/httpd/conf.d/vhost.conf',       desc:'Apache VirtualHost config: ServerName, DocumentRoot, logs'},
+      {cmd:'semanage fcontext -a -t httpd_sys_content_t "/webroot(/.*)?" && restorecon -Rv /webroot', desc:'Set SELinux context for custom webroot'},
+      {cmd:'setsebool -P httpd_can_network_connect on', desc:'Allow Apache to proxy to backend (e.g. reverse proxy)'},
+      {cmd:'firewall-cmd --add-service=http --add-service=https --permanent', desc:'Open HTTP/HTTPS in firewall'},
+      {cmd:'dnf install -y samba samba-client',       desc:'Install Samba server and client tools'},
+      {cmd:'testparm /etc/samba/smb.conf',           desc:'Validate Samba configuration syntax and show effective config'},
+      {cmd:'systemctl enable --now smb nmb',          desc:'Start and enable Samba (smb) and NetBIOS name service (nmb)'},
+      {cmd:'smbpasswd -a vikrant',                   desc:'Add Samba user (must be existing system user)'},
+      {cmd:'pdbedit -L -v',                          desc:'List all Samba users with verbose details'},
+      {cmd:'smbclient //192.168.1.10/shared -U vikrant', desc:'Connect to Samba share interactively'},
+      {cmd:'mount -t cifs //192.168.1.10/shared /mnt/smb -o username=vikrant,password=secret', desc:'Mount CIFS/Samba share on Linux client'},
+      {cmd:'setsebool -P samba_export_all_rw on',    desc:'SELinux boolean to allow Samba read-write on all files'},
+      {cmd:'semanage fcontext -a -t samba_share_t "/srv/samba(/.*)?" && restorecon -Rv /srv/samba', desc:'Set correct SELinux type for Samba shares'},
+      {cmd:'firewall-cmd --add-service=samba --permanent && firewall-cmd --reload', desc:'Open firewall for all Samba ports (135,139,445,137-138/udp)'},
+    ], note:'Apache DocumentRoot needs httpd_sys_content_t SELinux type. Samba needs samba_share_t. Both services need explicit firewall rules. Always run testparm/apachectl configtest before reloading.'},
+  ];
+
+  let activeTab=0;
+
+  function renderTabs(){
+    tabBar.innerHTML='';
+    TABS.forEach((t,i)=>{
+      const btn=document.createElement('button');
+      btn.style.cssText=`background:${i===activeTab?'rgba(0,240,255,0.08)':'transparent'};border:none;border-bottom:2px solid ${i===activeTab?'var(--c)':'transparent'};color:${i===activeTab?'var(--c)':'#88b8cc'};padding:.45rem .8rem;font-family:var(--font);font-size:.6rem;cursor:pointer;white-space:nowrap;transition:all .18s;display:flex;align-items:center;gap:.35rem`;
+      btn.innerHTML=`<i class="fa ${t.icon}" style="font-size:.58rem"></i>${t.label}`;
+      btn.addEventListener('click',()=>{activeTab=i;renderTabs();renderContent();});
+      tabBar.appendChild(btn);
+    });
+  }
+
+  function renderContent(){
+    const t=TABS[activeTab];
+    const noteHtml=t.note?`<div style="margin-top:.9rem;padding:.6rem .8rem;background:rgba(255,176,0,.06);border-left:3px solid var(--a);border-radius:0 2px 2px 0;font-size:.6rem;color:#c8b080;line-height:1.8"><i class="fa fa-lightbulb" style="color:var(--a);margin-right:.4rem"></i>${t.note}</div>`:'';
+    content.innerHTML=t.content.map(c=>`
+      <div style="display:flex;align-items:flex-start;gap:.7rem;margin-bottom:.45rem;padding:.4rem .6rem;background:rgba(0,0,0,.18);border-radius:2px;border-left:2px solid rgba(0,240,255,.12)">
+        <div style="flex:1;min-width:0">
+          <div style="color:var(--g);font-size:.67rem;font-family:var(--font);overflow-x:auto;white-space:nowrap">$ <span style="color:#aaddff">${c.cmd}</span></div>
+          <div style="color:#90bccc;font-size:.58rem;margin-top:.12rem;line-height:1.5">${c.desc}</div>
+        </div>
+        <i class="fa fa-copy" style="color:#5a8aaa;font-size:.58rem;cursor:pointer;margin-top:.15rem;flex-shrink:0;padding:.2rem" title="copy"
+           onclick="navigator.clipboard&&navigator.clipboard.writeText('${c.cmd.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\"')}')"
+           onmouseover="this.style.color='var(--c)'" onmouseout="this.style.color='#5a8aaa'"></i>
+      </div>`).join('')+noteHtml;
+  }
+
+  renderTabs();
+  renderContent();
+})();
+
+// ═══════════════════ LINUX SUBSYSTEMS ═══════════════════
+(function(){
+  const wrap=document.getElementById('linux-subsystems'); if(!wrap)return;
+  const subs=[
+    {title:'Hard & Soft Links',icon:'fa-link',color:'#00f0ff',items:[
+      'Hard link — same inode, survives source delete',
+      'Soft link — path pointer, cross-filesystem OK',
+      'ln / ln -s / readlink / stat / find -inum',
+      'Link count in inode (ls -li shows inode number)',
+      'Directories cannot have hard links (except . and ..)',
+      'Soft links can span filesystems and point to dirs',
+      'Use unlink or rm to remove; target file unaffected',
+    ]},
+    {title:'LVM Storage',icon:'fa-hard-drive',color:'#ffb000',items:[
+      'PV → VG → LV three-layer abstraction',
+      'pvcreate / vgcreate / lvcreate workflow',
+      'lvextend + xfs_growfs (online, no downtime)',
+      'vgextend — add disks to existing pool',
+      'pvmove — migrate data between PVs live',
+      'Thin provisioning — overcommit storage pool',
+      'Snapshots — point-in-time LV copy for backups',
+    ]},
+    {title:'File Permissions & ACL',icon:'fa-lock',color:'#00ff66',items:[
+      'rwx bits: 4=read 2=write 1=execute per UGO',
+      'Special: SUID(4000) SGID(2000) Sticky(1000)',
+      'chmod / chown / chgrp recursive management',
+      'ACL: getfacl / setfacl beyond 3-entity model',
+      'Default ACLs — new files inherit permissions',
+      'umask — default permission subtraction mask',
+      'SELinux contexts layer on top of POSIX perms',
+    ]},
+    {title:'Network Teaming',icon:'fa-circle-nodes',color:'#b060ff',items:[
+      'Runners: activebackup / roundrobin / loadbalance / lacp / broadcast',
+      'teamd daemon manages teaming (userspace)',
+      'nmcli team + team-slave connection types',
+      'teamdctl — inspect state and dump config',
+      'LACP requires switch-side port-channel config',
+      'Bond vs Team: bond=kernel, team=userspace',
+      'team0 inherits IP, ports are member interfaces',
+    ]},
+    {title:'Linux Networking',icon:'fa-network-wired',color:'#00f0ff',items:[
+      'ip addr / ip link / ip route (iproute2 suite)',
+      'nmcli con add/mod/up — persistent config',
+      'ss -tulpn — replace netstat for port listing',
+      'tcpdump — packet capture and analysis',
+      'dig / nslookup — DNS query tools',
+      'hostnamectl — hostname + transient/static',
+      'NetworkManager profiles in /etc/NetworkManager/',
+    ]},
+    {title:'Ansible Automation',icon:'fa-robot',color:'#a855f7',items:[
+      'Agentless — SSH based, no client install needed',
+      'Inventory: static hosts file or dynamic scripts',
+      'Playbooks: YAML, idempotent by design',
+      'Roles: tasks/handlers/vars/templates/files/meta',
+      'Vault: encrypt secrets — passwords, API keys',
+      'Modules: dnf, copy, service, user, template, etc.',
+      'Facts: auto-collected host variables (ansible_*)',
+    ]},
+  ];
+  subs.forEach(s=>{
+    const div=document.createElement('div');
+    div.style.cssText='background:var(--card);border:1px solid var(--border);padding:1.1rem 1.2rem;border-top:2px solid '+s.color+';transition:all .25s;';
+    div.onmouseover=()=>{div.style.boxShadow='0 0 18px rgba(0,240,255,.08)';div.style.borderColor='rgba(0,240,255,.25)';};
+    div.onmouseout=()=>{div.style.boxShadow='none';div.style.borderColor='var(--border)';};
+    div.innerHTML=`<div style="display:flex;align-items:center;gap:.55rem;margin-bottom:.85rem;color:${s.color};font-size:.72rem;font-weight:700">
+      <i class="fa ${s.icon}"></i>${s.title}</div>`+
+      s.items.map(it=>`<div style="font-size:.64rem;color:#c2d8e8;padding:.22rem 0;border-bottom:1px solid rgba(0,240,255,.04);display:flex;align-items:flex-start;gap:.5rem;line-height:1.5">
+        <span style="color:${s.color};font-size:.5rem;margin-top:.2rem;flex-shrink:0">▸</span>${it}</div>`).join('');
+    wrap.appendChild(div);
+  });
+})();
+
+// ═══════════════════ RHCSA/RHCE TOPICS ═══════════════════
+(function(){
+  const wrap=document.getElementById('rhcsa-topics'); if(!wrap)return;
+  const topics=[
+    {t:'Essential Tools',       s:'File ops, text search, grep, I/O redirection, vim',     c:'#00ff66'},
+    {t:'File Systems & Storage',s:'XFS, ext4, LVM, swap, fdisk/gdisk, /etc/fstab',        c:'#00ff66'},
+    {t:'Hard & Soft Links',     s:'ln, ln -s, inode, stat, find -inum',                   c:'#00f0ff'},
+    {t:'File Permissions',      s:'chmod, chown, SUID/SGID/Sticky, ACL setfacl/getfacl',  c:'#00ff66'},
+    {t:'Deploy & Maintain',     s:'dnf/yum, RPM, boot targets, systemd, scheduling',       c:'#00ff66'},
+    {t:'Manage Networking',     s:'nmcli, ip, hostnamectl, ss, DNS config',                c:'#00f0ff'},
+    {t:'Network Teaming',       s:'nmcli team, teamd, activebackup/LACP runners',          c:'#b060ff'},
+    {t:'Users & Groups',        s:'useradd, passwd, chage, sudo, PAM, LDAP',              c:'#00ff66'},
+    {t:'Manage Security',       s:'SELinux enforce/permissive, contexts, booleans, ACL',   c:'#ff4060'},
+    {t:'Container Mgmt',        s:'Podman, images, volumes, systemd container units',      c:'#00f0ff'},
+    {t:'RHCE — Ansible Core',   s:'Playbooks, inventory, modules, facts, vault',           c:'#b060ff'},
+    {t:'RHCE — Roles & Reuse',  s:'ansible-galaxy, role structure, requirements.yml',      c:'#b060ff'},
+    {t:'RHCE — Sys with Ansible',s:'Manage storage, networking, users, services, security',c:'#b060ff'},
+    {t:'RHCE — Jinja2 Templates',s:'template module, variables, loops, conditionals',      c:'#b060ff'},
+  ];
+  topics.forEach(t=>{
+    const div=document.createElement('div');
+    div.style.cssText=`background:var(--card);border:1px solid var(--border);border-left:3px solid ${t.c};padding:.7rem 1rem;transition:all .2s;cursor:default`;
+    div.onmouseover=()=>{div.style.borderLeftColor='var(--c)';div.style.background='rgba(0,240,255,.04)';};
+    div.onmouseout=()=>{div.style.borderLeftColor=t.c;div.style.background='var(--card)';};
+    div.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.2rem;gap:.5rem">
+      <span style="color:#e0f0f8;font-size:.66rem;font-weight:600">${t.t}</span>
+      <span style="color:${t.c};font-size:.52rem;white-space:nowrap">✓ MASTERED</span></div>
+      <div style="color:#90bece;font-size:.58rem;line-height:1.5">${t.s}</div>`;
+    wrap.appendChild(div);
+  });
+})();
+
+// ═══════════════════ COMMAND FREQUENCY MAP ═══════════════════
+(function(){
+  const wrap=document.getElementById('cmd-freq'); if(!wrap)return;
+  const cmds=[
+    {c:'ansible',n:340,col:'#b060ff'},{c:'systemctl',n:312,col:'#00ff66'},
+    {c:'firewall-cmd',n:289,col:'#ff4060'},{c:'ss',n:265,col:'#00f0ff'},
+    {c:'lvextend',n:241,col:'#ffb000'},{c:'semanage',n:228,col:'#ff4060'},
+    {c:'nmcli',n:210,col:'#00f0ff'},{c:'restorecon',n:198,col:'#ff4060'},
+    {c:'exportfs',n:185,col:'#ffb000'},{c:'chmod',n:179,col:'#00ff66'},
+    {c:'setfacl',n:168,col:'#00ff66'},{c:'smbclient',n:172,col:'#00f0ff'},
+    {c:'ssh-keygen',n:165,col:'#00ff66'},{c:'journalctl',n:158,col:'#a0c0e0'},
+    {c:'lvcreate',n:145,col:'#ffb000'},{c:'teamdctl',n:138,col:'#b060ff'},
+    {c:'ln -s',n:130,col:'#00f0ff'},{c:'getfacl',n:125,col:'#00ff66'},
+    {c:'testparm',n:124,col:'#00f0ff'},{c:'apachectl',n:118,col:'#00ff66'},
+    {c:'ansible-vault',n:110,col:'#b060ff'},{c:'stat',n:105,col:'#a0c0e0'},
+    {c:'chcon',n:98,col:'#ff4060'},{c:'pdbedit',n:95,col:'#00f0ff'},
+  ];
+  const max=cmds[0].n;
+  cmds.forEach(c=>{
+    const h=Math.max(14,Math.floor((c.n/max)*72));
+    const div=document.createElement('div');
+    div.style.cssText='display:flex;flex-direction:column;align-items:center;gap:.25rem;cursor:default';
+    div.title=`${c.c}: ~${c.n} daily uses`;
+    div.innerHTML=`<div style="font-size:.48rem;color:${c.col};margin-bottom:.1rem">${c.n}</div>
+      <div style="width:20px;height:${h}px;background:${c.col};border-radius:2px 2px 0 0;box-shadow:0 0 5px ${c.col}44;transition:all .3s"></div>
+      <div style="font-size:.46rem;color:#7aabbc;writing-mode:vertical-rl;transform:rotate(180deg);max-height:48px;overflow:hidden;line-height:1.2">${c.c}</div>`;
+    div.addEventListener('mouseenter',()=>{ div.querySelectorAll('div')[1].style.boxShadow=`0 0 12px ${c.col}`; div.querySelectorAll('div')[1].style.filter='brightness(1.3)'; });
+    div.addEventListener('mouseleave',()=>{ div.querySelectorAll('div')[1].style.boxShadow=`0 0 5px ${c.col}44`; div.querySelectorAll('div')[1].style.filter='none'; });
+    wrap.appendChild(div);
+  });
+})();
+
+// ═══════════════════ LIVE LOG ═══════════════════
+(function(){
+  const log=document.getElementById('live-log'); if(!log)return;
+  const entries=[
+    ()=>`<span class="lg">[  OK  ]</span> <span class="lc">sshd</span> <span class="ld2">listening on 0.0.0.0:22 — connections: ${Math.floor(1+Math.random()*8)}</span>`,
+    ()=>`<span class="la">[INFO]</span>  <span class="lc">NFS</span> <span class="ld2">auto-mounted /home/share via AutoFS — 192.168.1.${Math.floor(100+Math.random()*50)}</span>`,
+    ()=>`<span class="lg">[  OK  ]</span> <span class="lc">apache2</span> <span class="ld2">serving HTTP on :80/:443 — req/s: ${Math.floor(10+Math.random()*90)}</span>`,
+    ()=>`<span class="la">[INFO]</span>  <span class="lc">ansible</span> <span class="ld2">PLAY[all] ok=7 changed=2 unreachable=0 failed=0 — ${new Date().toLocaleTimeString()}</span>`,
+    ()=>`<span class="lg">[  OK  ]</span> <span class="lc">firewalld</span> <span class="ld2">zone=public DROP src=0.0.0.0/0 dpt=${Math.floor(1024+Math.random()*60000)}</span>`,
+    ()=>`<span class="la">[INFO]</span>  <span class="lc">SELinux</span> <span class="ld2">enforcing — avc: denied { write } comm="httpd" path="/var/log" scontext=httpd_t</span>`,
+    ()=>`<span class="lc">[DEBUG]</span> <span class="ld2">LVM thin-pool extended +10G — /dev/vg0/data now ${Math.floor(150+Math.random()*100)}G</span>`,
+    ()=>`<span class="lg">[  OK  ]</span> <span class="lc">smbd</span> <span class="ld2">session opened for user vikrant from 192.168.1.${Math.floor(100+Math.random()*50)}</span>`,
+    ()=>`<span class="la">[INFO]</span>  <span class="lc">DHCP</span> <span class="ld2">OFFER 192.168.1.${Math.floor(150+Math.random()*50)} → ${Math.floor(Math.random()*255).toString(16).padStart(2,'0')}:2b:xx:xx</span>`,
+    ()=>`<span class="lr">[WARN]</span>  <span class="lc">sshd</span> <span class="ld2">BLOCKED brute-force from 10.0.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)} — iptables DROP</span>`,
+    ()=>`<span class="lg">[  OK  ]</span> <span class="lc">NetworkManager</span> <span class="ld2">eth0 UP — IP 192.168.1.42/24 GW 192.168.1.1 DNS 8.8.8.8</span>`,
+    ()=>`<span class="lc">[DEBUG]</span> <span class="ld2">Ansible: gathering facts from ${Math.floor(3+Math.random()*10)} hosts — inventory /etc/ansible/hosts</span>`,
+    ()=>`<span class="la">[INFO]</span>  <span class="lc">crond</span> <span class="ld2">backup.sh EXIT=0 duration=2m${Math.floor(10+Math.random()*50)}s — ${new Date().toLocaleTimeString()}</span>`,
+    ()=>`<span class="lg">[  OK  ]</span> <span class="lc">nfsd</span> <span class="ld2">4 threads running — exports: /srv/nfs /home/shared /data/backups</span>`,
+    ()=>`<span class="la">[INFO]</span>  <span class="lc">Samba</span> <span class="ld2">share //server/data mapped by 192.168.1.${Math.floor(100+Math.random()*50)} — read/write</span>`,
+  ];
+  let idx=0;
+  function add(){ const d=document.createElement('div');d.innerHTML=entries[idx%entries.length]();idx++;log.appendChild(d);log.scrollTop=log.scrollHeight;if(log.children.length>50)log.removeChild(log.firstChild); }
+  for(let i=0;i<10;i++)add();
+  setInterval(add,1700);
+})();
+
+// ═══════════════════ TERMINAL ═══════════════════
+const to2=document.getElementById('to'),ti2=document.getElementById('ti');
+let tHist=[],tIdx=-1;
+const CMDS={
+  help:()=>[ {s:'sec',t:'╔══════════════ Commands ═══════════════════════╗'}, {s:'kv',k:'help',v:'                 Show this help'}, {s:'kv',k:'whoami',v:'               User information'}, {s:'kv',k:'uname -a',v:'             System info'}, {s:'kv',k:'cat skills.txt',v:'        All technical skills'}, {s:'kv',k:'cat experience.txt',v:'    Work history'}, {s:'kv',k:'cat education.txt',v:'     Education'}, {s:'kv',k:'cat contact.txt',v:'       Contact info'}, {s:'kv',k:'netstat -tulpn',v:'        Open ports'}, {s:'kv',k:'ping 8.8.8.8',v:'          Ping Google DNS'}, {s:'kv',k:'ifconfig',v:'              Network interfaces'}, {s:'kv',k:'ansible --version',v:'     Ansible info'}, {s:'kv',k:'ansible-playbook site.yml',v:' Run playbook'}, {s:'kv',k:'systemctl status apache2',v:' Apache status'}, {s:'kv',k:'sestatus',v:'              SELinux status'}, {s:'kv',k:'iptables -L',v:'           Firewall rules'}, {s:'kv',k:'traceroute google.com',v:'  Trace route'}, {s:'kv',k:'df -h',v:'                Disk usage'}, {s:'kv',k:'ps aux',v:'               Process list'}, {s:'kv',k:'uptime',v:'               Career uptime'}, {s:'kv',k:'ls /skills',v:'           List skills dir'}, {s:'kv',k:'ssh -v vikrant@server',v:'  SSH verbose'}, {s:'kv',k:'clear',v:'                Clear terminal'}, {s:'dim',t:'╚══════════════════════════════════════════════╝'} ],
+  whoami:()=>[ {s:'ok',t:'vikrant_mendhe'}, {s:'tx',t:'Role     : Linux System Admin / Network Engineer'}, {s:'tx',t:'Groups   : rhcsa,rhce,ansible,sysadmin,trainer,netadmin'}, {s:'tx',t:'Shell    : /bin/bash'}, {s:'tx',t:'Home     : /home/vikrant — Nagpur, Maharashtra'}, {s:'tx',t:'Phone    : +91-7066656618'}, {s:'tx',t:'Email    : vikrantmendhe7066@gmail.com'}, {s:'tx',t:'UID=1000(vikrant) GID=1000(vikrant) groups=1000,4,24,27,999'} ],
+  'uname -a':()=>[ {s:'ok',t:'Linux vikrant-node01 5.14.0-362.el9.x86_64 #1 SMP PREEMPT_DYNAMIC'}, {s:'tx',t:'GNU/Linux x86_64 x86_64 x86_64'}, {s:'tx',t:'Distro : Red Hat Enterprise Linux 9.3'}, {s:'tx',t:'Ansible: 2.16.0  SELinux: enforcing  Firewalld: active'} ],
+  'cat skills.txt':()=>[ {s:'sec',t:'══════════ TECHNICAL SKILLS ══════════'}, {s:'kv',k:'OS',v:'           Linux RHEL, Windows'}, {s:'kv',k:'Linux Admin',v:'  RHCSA, RHCE, LVM, SELinux, Firewalld, IPTables'}, {s:'kv',k:'Networking',v:'   LAN, IP, NFS, AutoFS, Crimping, IO Patching'}, {s:'kv',k:'Servers',v:'      Apache, Samba, NAS, Ansible Automation'}, {s:'kv',k:'Security',v:'     SSH Hardening, SELinux Policies, nftables'}, {s:'kv',k:'Hardware',v:'     Assembly, AD, CRM, MIS Reports, Printers'}, {s:'kv',k:'Languages',v:'    English · Hindi · Marathi'}, {s:'dim',t:'EOF'} ],
+  'cat experience.txt':()=>[ {s:'sec',t:'══════════ WORK EXPERIENCE ══════════'}, {s:'ok',t:'[1] Artefact Projects LTD. — Apr 2026–Present'}, {s:'tx',t:'    IT Infra · Active Directory · CRM · NAAS Servers'}, {s:'ok',t:'[2] Unisoft Technologies — Aug 2022–Present'}, {s:'tx',t:'    System Admin / Linux Trainer · RHCSA/RHCE · Ansible'}, {s:'ok',t:'[3] Prerna College — Jun 2024–Aug 2025'}, {s:'tx',t:'    Lab Assistant · Network Room · SSH · RedHat Training'}, {s:'ok',t:'[4] AK Computers — 2018–2021'}, {s:'tx',t:'    Computer Operator · 70+ Systems · Hardware Trainer'}, {s:'ok',t:'[5] Bhagyashri Global Skillsolution — 2017–2018'}, {s:'tx',t:'    Hardware Technician · System Assembly · Windows'}, {s:'dim',t:'EOF'} ],
+  'cat education.txt':()=>[ {s:'sec',t:'══════════ EDUCATION ══════════'}, {s:'kv',k:'B.A.',v:'  YCMOU Maharashtra Open University (2019–2024)'}, {s:'kv',k:'HSC',v:'   Maharashtra State Board (2019)'}, {s:'kv',k:'SSC',v:'   Maharashtra State Board (2015)'}, {s:'ok',t:'Certifications:'}, {s:'tx',t:'  ✓ Computer Hardware Assistant'}, {s:'tx',t:'  ✓ Cloud Computing (Basics)'}, {s:'dim',t:'EOF'} ],
+  'cat contact.txt':()=>[ {s:'sec',t:'══════════ CONTACT ══════════'}, {s:'kv',k:'Name    ',v:'Vikrant Mendhe'}, {s:'kv',k:'Phone   ',v:'+91-7066656618'}, {s:'kv',k:'Email   ',v:'vikrantmendhe7066@gmail.com'}, {s:'kv',k:'Location',v:'Nagpur, Maharashtra, India'}, {s:'kv',k:'Status  ',v:'● Open to Opportunities'} ],
+  'netstat -tulpn':()=>[ {s:'ok',t:'Active Internet connections (servers)'}, {s:'tx',t:'Proto  Local Addr         State    PID/Prog'}, {s:'kv',k:'tcp',v:'   0.0.0.0:22    LISTEN   1024/sshd'}, {s:'kv',k:'tcp',v:'   0.0.0.0:80    LISTEN   2048/apache2'}, {s:'kv',k:'tcp',v:'   0.0.0.0:443   LISTEN   2048/apache2'}, {s:'kv',k:'tcp',v:'   0.0.0.0:445   LISTEN   3072/smbd'}, {s:'kv',k:'tcp',v:'   0.0.0.0:139   LISTEN   3072/nmbd'}, {s:'kv',k:'udp',v:'   0.0.0.0:2049  LISTEN   4096/nfsd'}, {s:'kv',k:'udp',v:'   0.0.0.0:111   LISTEN   512/rpcbind'} ],
+  'ping 8.8.8.8':()=>[ {s:'tx',t:'PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.'}, {s:'ok',t:`64 bytes from 8.8.8.8: icmp_seq=1 ttl=118 time=${(8+Math.random()*5).toFixed(2)} ms`}, {s:'ok',t:`64 bytes from 8.8.8.8: icmp_seq=2 ttl=118 time=${(8+Math.random()*5).toFixed(2)} ms`}, {s:'ok',t:`64 bytes from 8.8.8.8: icmp_seq=3 ttl=118 time=${(8+Math.random()*5).toFixed(2)} ms`}, {s:'tx',t:'--- 8.8.8.8 ping statistics ---'}, {s:'tx',t:'3 packets transmitted, 3 received, 0% packet loss'} ],
+  ifconfig:()=>[ {s:'ok',t:'eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500'}, {s:'tx',t:'      inet 192.168.1.42  netmask 255.255.255.0  broadcast 192.168.1.255'}, {s:'tx',t:'      inet6 fe80::42:acff:fe11:4/64  prefixlen 64  scopeid 0x20'}, {s:'tx',t:'      ether 02:42:ac:11:00:04  txqueuelen 0  RX 48293 TX 21833'}, {s:'ok',t:'lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536'}, {s:'tx',t:'      inet 127.0.0.1  netmask 255.0.0.0'}, {s:'dim',t:'Services: NFS · AutoFS · Samba · Apache · Ansible'} ],
+  'ansible --version':()=>[ {s:'ok',t:'ansible [core 2.16.0]'}, {s:'tx',t:'  config file = /etc/ansible/ansible.cfg'}, {s:'tx',t:'  python version = 3.11.2'}, {s:'tx',t:'  jinja version = 3.1.2'}, {s:'tx',t:'  libyaml = True'} ],
+  'ansible-playbook site.yml':()=>[ {s:'sec',t:'PLAY [all] ****'}, {s:'ok',t:'TASK [Gathering Facts] ok=14'}, {s:'ok',t:'TASK [Install packages] changed=3'}, {s:'ok',t:'TASK [Configure SELinux] ok=2'}, {s:'ok',t:'TASK [Start services] changed=2 — apache2, smbd'}, {s:'ok',t:'TASK [Configure firewalld] changed=4 rules'}, {s:'sec',t:'PLAY RECAP: ok=21 changed=9 unreachable=0 failed=0'} ],
+  'systemctl status apache2':()=>[ {s:'ok',t:'● apache2.service - The Apache HTTP Server'}, {s:'tx',t:'     Loaded: loaded (/lib/systemd/system/apache2.service; enabled)'}, {s:'ok',t:'     Active: active (running) since '+new Date().toLocaleDateString()}, {s:'tx',t:'   Main PID: 2048 (apache2)'}, {s:'tx',t:'      Tasks: 55 (limit: 4694)'}, {s:'tx',t:'     Memory: 18.4M  CPU: 1.2s'} ],
+  'sestatus':()=>[ {s:'ok',t:'SELinux status:                 enabled'}, {s:'ok',t:'SELinuxfs mount:                /sys/fs/selinux'}, {s:'kv',k:'SELinux mode',v:'               Enforcing'}, {s:'kv',k:'Policy version',v:'             33'}, {s:'kv',k:'Policy from config',v:'         targeted'} ],
+  'iptables -L':()=>[ {s:'ok',t:'Chain INPUT (policy DROP)'}, {s:'tx',t:'ACCEPT  all  lo'}, {s:'tx',t:'ACCEPT  tcp  dpt:22  (SSH)'}, {s:'tx',t:'ACCEPT  tcp  dpt:80  (HTTP)'}, {s:'tx',t:'ACCEPT  tcp  dpt:443 (HTTPS)'}, {s:'tx',t:'ACCEPT  tcp  dpt:445 (SMB)'}, {s:'ok',t:'Chain FORWARD (policy DROP)'}, {s:'ok',t:'Chain OUTPUT (policy ACCEPT)'}, {s:'dim',t:'Managed by: firewalld + SELinux'} ],
+  'traceroute google.com':()=>[ {s:'tx',t:'traceroute to google.com (142.250.195.46), 30 hops'}, {s:'ok',t:' 1  192.168.1.1 (gateway)  0.432 ms'}, {s:'ok',t:` 2  10.0.0.1       ${(2+Math.random()*3).toFixed(2)} ms`}, {s:'ok',t:` 3  103.21.xx.xx  ${(10+Math.random()*15).toFixed(2)} ms`}, {s:'ok',t:` 4  142.250.xx.xx ${(20+Math.random()*10).toFixed(2)} ms`}, {s:'ok',t:' 5  google.com    22.847 ms  ← ARRIVED'} ],
+  'df -h':()=>[ {s:'ok',t:'Filesystem              Size  Used Avail Use% Mounted on'}, {s:'kv',k:'/dev/sda1',v:'          50G   18G   32G  36% /'}, {s:'kv',k:'/dev/vg0/data',v:'     200G  120G   80G  60% /data'}, {s:'kv',k:'/dev/vg0/backup',v:'   100G   45G   55G  45% /backup'}, {s:'kv',k:'nfs-server:/share',v:' 500G  210G  290G  42% /mnt/nfs'} ],
+  'ps aux':()=>[ {s:'ok',t:'USER     PID  %CPU  %MEM COMMAND'}, {s:'tx',t:'root     1024  0.0   0.1  sshd: /usr/sbin/sshd -D'}, {s:'tx',t:'root     2048  0.2   0.8  /usr/sbin/apache2'}, {s:'tx',t:'root     3072  0.1   0.5  smbd --foreground'}, {s:'tx',t:'root     4096  0.0   0.2  /usr/sbin/nfsd'}, {s:'tx',t:'root     5120  0.3   0.4  ansible-playbook site.yml'}, {s:'tx',t:'root     6144  0.0   0.1  firewalld --nofork'} ],
+  'ls /skills':()=>[ {s:'tx',t:'total 8 directories  1024 blocks'}, {s:'kv',k:'drwxr-xr-x',v:'  linux_administration/   [RHCSA RHCE SELinux LVM]'}, {s:'kv',k:'drwxr-xr-x',v:'  networking/            [NFS AutoFS LAN IP Crimping]'}, {s:'kv',k:'drwxr-xr-x',v:'  servers_and_tools/     [Apache Samba Ansible NAS]'}, {s:'kv',k:'drwxr-xr-x',v:'  security/              [SSH Firewall iptables SELinux]'}, {s:'kv',k:'drwxr-xr-x',v:'  hardware_support/      [Assembly AD CRM MIS]'}, {s:'kv',k:'-rw-r--r--',v:'  rhcsa.cert  rhce.cert  ansible.cfg'} ],
+  'ssh -v vikrant@server':()=>[ {s:'dim',t:'OpenSSH_8.7p1, OpenSSL 3.0.7'}, {s:'tx',t:'debug1: Connecting to 192.168.1.10 port 22'}, {s:'ok',t:'debug1: Connection established.'}, {s:'tx',t:'debug1: kex: curve25519-sha256  cipher: aes256-gcm@openssh.com'}, {s:'ok',t:'debug1: Server host key: ED25519 SHA256:xxxxxxxxxxxxxxxxxxxx'}, {s:'ok',t:'debug1: Authentication succeeded (publickey).'}, {s:'ok',t:'vikrant@server:~$  ← SSH tunnel active!'} ],
+  uptime:()=>[ {s:'ok',t:`${new Date().toLocaleTimeString()}  up 5+ years  1 user  load: 0.42, 0.38, 0.35`}, {s:'tx',t:'Tasks: 5 employers total, 4 running, 0 stopped, 0 zombie'}, {s:'tx',t:'CPU  : Linux [█████████████░] 95%  Network [████████████░] 88%'}, {s:'tx',t:'MEM  : Ansible [████████░░░░░] 78%  Hardware [██████████░░] 90%'} ],
+  clear:null,
+};
+function tl2(html,cls){ const e=document.createElement('span');e.className='tl '+(cls||'');e.innerHTML=html;to2.appendChild(e); }
+function ro(lines){ lines.forEach(l=>{ if(l.s==='sec')tl2(l.t,'ts'); else if(l.s==='kv')tl2(`<span class="tk">${l.k}</span>  <span class="tv">${l.v}</span>`); else if(l.s==='ok')tl2(l.t,'tok'); else if(l.s==='dim')tl2(l.t,'tdm'); else tl2(l.t,'ttx'); }); }
+function exc(cmd){ const tr=cmd.trim().toLowerCase(); tl2(`<span class="tps">vikrant@portfolio:~$</span> <span class="tcm">${esc2(cmd)}</span>`); if(tr==='clear'){to2.innerHTML='';boot2();return;} if(tr===''){to2.scrollTop=to2.scrollHeight;return;} const fn=CMDS[tr]; if(fn)ro(fn()); else{tl2(`bash: <span style="color:var(--r)">${esc2(cmd)}</span>: command not found`,'ttx');tl2('Type <span class="tk">help</span> for commands.','tdm');} tl2('','');to2.scrollTop=to2.scrollHeight; }
+function esc2(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function boot2(){ ro([ {s:'sec',t:'╔══════════════════════════════════════════════════════╗'}, {s:'sec',t:'║  Vikrant Mendhe — Linux & Network Admin Portfolio     ║'}, {s:'sec',t:'╚══════════════════════════════════════════════════════╝'}, {s:'ok',t:'RHEL 9.3 · Kernel 5.14.0-362 · Ansible 2.16 · SELinux: enforcing'}, {s:'ok',t:'Services: apache2 ● smbd ● nfsd ● sshd ● firewalld ● crond ● named'}, {s:'dim',t:'Type "help" to see all commands. Use ↑↓ for history.'}, {s:'dim',t:''} ]); }
+ti2.addEventListener('keydown',e=>{ if(e.key==='Enter'){const c=ti2.value;if(c.trim()){tHist.unshift(c);tIdx=-1;}exc(c);ti2.value='';}else if(e.key==='ArrowUp'){e.preventDefault();tIdx=Math.min(tIdx+1,tHist.length-1);ti2.value=tHist[tIdx]||'';}else if(e.key==='ArrowDown'){e.preventDefault();tIdx=Math.max(tIdx-1,-1);ti2.value=tIdx===-1?'':tHist[tIdx];} });
+document.getElementById('tw').addEventListener('click',()=>ti2.focus());
+function run(cmd){ti2.value=cmd;exc(cmd);ti2.value='';document.getElementById('term-sec').scrollIntoView({behavior:'smooth'});}
+boot2();
+
+// ═══════════════════ SIDEBAR ACTIVE ═══════════════════
+const navIs=document.querySelectorAll('.ni'),secs=document.querySelectorAll('section[id]');
+window.addEventListener('scroll',()=>{ let cur=''; secs.forEach(s=>{if(window.scrollY>=s.offsetTop-230)cur=s.id;}); navIs.forEach(l=>{l.classList.toggle('act',l.getAttribute('href')==='#'+cur);}); });
+function toggleSB(){document.getElementById('sidebar').classList.toggle('op');document.getElementById('ov').classList.toggle('on');}
+navIs.forEach(l=>l.addEventListener('click',()=>{document.getElementById('sidebar').classList.remove('op');document.getElementById('ov').classList.remove('on');}));
+
+// ═══════════════════ SCROLL REVEAL ═══════════════════
+const ro2=new IntersectionObserver(ents=>{ents.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis');});},{threshold:.08});
+document.querySelectorAll('.rev').forEach(el=>ro2.observe(el));
+
+// ═══════════════════ MONITOR FLUCTUATE ═══════════════════
+const mIds=['m1','m2','m3','m4','m5','m6'],mBase=[95,88,78,85,90,82];
+setInterval(()=>{ mIds.forEach((id,i)=>{ const el=document.getElementById(id);if(el){const v=Math.max(60,Math.min(99,mBase[i]+(Math.random()*6-3)));el.textContent=Math.round(v)+'%';}}); },3000);
+
+// ETH0 blink
+setInterval(()=>{ const el=document.getElementById('h-eth'); if(el) el.textContent=Math.random()<.5?'UP ↑↓':'UP ↑↓ ●'; },1200);
+</script>
+</body>
+</html>
